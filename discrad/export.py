@@ -13,9 +13,10 @@ import numpy as np
 
 from .constants import YEAR
 from .design import POWER, RPM, T_IN, T_OUT, single, twin
-from .disc import design_disc
+from .disc import GAP_RATIO, design_disc
 from .fluids import FLUIDS
 from .loss import comparison
+from .mass import disc_system, sweep, tables
 from .orbit import shadow_options, simulate
 from .radiation import AI1, COATINGS, panel_temperature
 from .spin import (CMG_MOMENTUM, Satellite, body_inertia, gyro_torque, hub_stress,
@@ -47,7 +48,7 @@ def rounded(x, digits=4):
 def slider_grid():
     """Every combination the sliders can reach: coating x fluid x power x spin rate."""
     P, S = np.meshgrid(POWERS, SPINS, indexing="ij")
-    names = ("radius_m", "gap_m", "oil_kg", "rotor_kg", "evaporation_kg_yr", "pump_w",
+    names = ("radius_m", "gap_m", "system_kg", "oil_kg", "evaporation_kg_yr", "pump_w",
              "film_kg", "film_hub_mm", "film_rim_mm", "rim_speed_ms", "momentum_nms",
              "single_radius_m", "single_momentum_nms")
     grid = {n: [] for n in names}
@@ -55,12 +56,12 @@ def slider_grid():
     temps = []
     for c in COATING_KEYS:
         for f in FLUID_KEYS:
-            d = design_disc(FLUIDS[f], P / 2, T_IN, T_OUT, S, coat=COATINGS[c])
-            r = build_rotor(d)
+            whole = disc_system(P, FLUIDS[f], COATINGS[c], rpm=S, pairs=1, gap_ratio=GAP_RATIO)
+            d, r = whole.disc, whole.rotor
             d1 = design_disc(FLUIDS[f], P, T_IN, T_OUT, S, coat=COATINGS[c], gap_ratio=1e6)
             r1 = build_rotor(d1)
-            values = (d.radius, d.gap, 2 * r.oil_mass, 2 * r.mass, 2 * d.evaporation * YEAR,
-                      2 * r.pump_power, 2 * r.film, d.h[0] * 1e3, d.h[-1] * 1e3, d.rim_speed,
+            values = (d.radius, d.gap, whole.total, 2 * r.oil_mass, 2 * d.evaporation * YEAR,
+                      whole.pump_power, 2 * r.film, d.h[0] * 1e3, d.h[-1] * 1e3, d.rim_speed,
                       r.momentum, d1.radius, r1.momentum)
             for n, v in zip(names, values):
                 grid[n].append(v)
@@ -91,6 +92,7 @@ def turn_block():
 
 def headline():
     (d, r), (d1, r1) = twin(), single()
+    whole = disc_system(POWER, rpm=RPM, pairs=1, gap_ratio=GAP_RATIO)
     half = np.radians(0.5)
     return {
         "power_kw": POWER / 1e3, "panel_area_m2": AI1[1],
@@ -99,7 +101,8 @@ def headline():
         "disc_area_m2": d.area, "gap_m": d.gap, "film_hub_mm": d.h[0] * 1e3,
         "film_rim_mm": d.h[-1] * 1e3, "film_kg": 2 * r.film, "oil_kg": 2 * r.oil_mass,
         "transit_s": d.transit_time, "rim_speed_ms": d.rim_speed, "flow_kg_s": 2 * d.mdot,
-        "pump_w": 2 * r.pump_power, "evaporation_kg_yr": 2 * d.evaporation * YEAR,
+        "pump_w": whole.pump_power, "system_kg": whole.total,
+        "system_kg_per_kw": whole.per_kw, "bare_kg": whole.bare, "evaporation_kg_yr": 2 * d.evaporation * YEAR,
         "hub_stress_mpa": hub_stress(d, r) / 1e6, "momentum_nms": r.momentum,
         "single_diameter_m": 2 * d1.radius, "single_momentum_nms": r1.momentum,
         "single_iss_gyros": r1.momentum / CMG_MOMENTUM,
@@ -120,6 +123,7 @@ def build():
                                for k in COATING_KEYS}},
         "grid": grid, "profile": profile, "turn": turn,
         "loss": {"years": 5, "designs": comparison(years=5)},
+        **tables(), "crossover": sweep(),
         "orbit": {**simulate(), "options": shadow_options()}}
     return rounded(model)
 
