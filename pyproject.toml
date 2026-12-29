@@ -1,0 +1,23 @@
+[project]
+name = "discrad"
+version = "1.0.0"
+description = "Physics model of a twin counter-rotating spinning-disc space radiator for orbital AI satellites"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "scipy>=1.11"]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib>=3.8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["discrad"]
+
+[tool.setuptools.package-data]
+discrad = ["data/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
