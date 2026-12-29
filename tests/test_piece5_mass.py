@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from discrad.fluids import DC705, MEPH
+from discrad.fluids import DC705, FLUIDS, MEPH
 from discrad.loss import disc_losses
 from discrad.mass import (AI1, BELT_KG_PER_M2, BELT_VIEW, FACES, NAMES, PANELS, RANGES,
                           SHADOW_OIL, STATION_RADIATOR, Parts, axle_wall, belt_mass, crossing,
@@ -37,17 +37,20 @@ def mark(chart, key):
 def test_total_matches_a_hand_count(ours):
     """Pencil-and-paper sizes for two 10.8 m discs, item by item, kg."""
     area, rim = np.pi * 5.41**2, 2 * np.pi * 5.41
+    # rim pumps (piece 3), plus pushing 2.67 L/s through the lines (57 kPa at Re 2,725, friction
+    # factor 0.0285, 31 mm bore, 3.66 m/s) and the exchanger (50 kPa), half of it lost as heat
+    pump_w = 2 * (1482 + 2.67e-3 * (57e3 + 50e3) / 0.5)
     hand = {
         "skins": 2 * 0.63 * area,
         "film": 2 * 72,                                 # piece 2
         "rims": 2 * (0.13 * rim + 17.6),                # shell + pool
         "spokes": 2 * (2.2 + 9.8),
-        "pumps": 7e-3 * 4430 + 0.2 * 16,
+        "pumps": 7e-3 * pump_w + 0.2 * 16,
         "hubs": 2 * (8 + 3 * 2.84),
         "axle": 2 * (2 * np.pi * 0.151 * 1e-3 * 1600 * 4.33     # tube
                      + 8.66 * (np.pi * 0.0155**2 * 1056 + 2.7 * 2 * np.pi * 0.0155)),
         "exchanger": 0.52 * 175,
-        "power": 4430 / 75}
+        "power": pump_w / 75}
     for key, kg in hand.items():
         assert float(ours.items[key]) == pytest.approx(kg, rel=0.03), key
     dry = sum(hand[k] for k in ("skins", "pumps", "hubs", "exchanger")) + 2 * (
@@ -227,3 +230,11 @@ def test_chart_block_has_what_the_page_reads(chart):
     assert all(len(s["kg_per_kw"]) == len(chart["power_kw"]) for s in chart["series"])
     from discrad.export import rounded
     json.dumps(rounded(chart), allow_nan=False)
+
+
+def test_pump_power_has_no_jumps():
+    """Oil lines go from smooth to turbulent flow somewhere in this range. No sudden step."""
+    power = np.geomspace(20e3, 1e6, 1500)
+    for fluid in FLUIDS.values():
+        pumps = disc_system(power, fluid, rpm=35.0, pairs=1, gap_ratio=1.6).pump_power
+        assert np.abs(np.diff(np.log(pumps))).max() < 0.01

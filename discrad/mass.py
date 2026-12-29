@@ -130,7 +130,9 @@ def _oil_lines(disc, b, p):
     a = (16 * rho * nu * q**2 * b.power_penalty / (np.pi**2 * rho * b.pump_efficiency)) ** (1 / 6)
     speed = q / (np.pi * a**2)
     reynolds = 2 * a * speed / nu
-    friction = np.where(reynolds < 2300, 64 / reynolds, 0.316 / reynolds**0.25)
+    # smooth flow below Re 2,300, turbulent above 4,000, and a gradual change in between
+    rough = np.clip((reynolds - 2300) / 1700, 0, 1)
+    friction = (1 - rough) * 64 / reynolds + rough * 0.316 / reynolds**0.25
     drop = friction * length / (2 * a) * rho * speed**2 / 2
     return rho * np.pi * a**2 * length, p.line_wall * 2 * np.pi * a * length, drop
 
