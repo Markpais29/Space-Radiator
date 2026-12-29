@@ -7,16 +7,17 @@ The page never does physics. Its sliders look values up in the grid saved here.
 """
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from .constants import YEAR
 from .design import POWER, RPM, T_IN, T_OUT, single, twin
-from .disc import GAP_RATIO, design_disc
+from .disc import GAP_RATIO, HUB_RADIUS, design_disc
 from .fluids import FLUIDS
 from .loss import comparison
-from .mass import disc_system, sweep, tables
+from .mass import SHADOW_OIL, Parts, disc_system, sweep, tables
 from .orbit import shadow_options, simulate
 from .radiation import AI1, COATINGS, panel_temperature
 from .spin import (CMG_MOMENTUM, Satellite, body_inertia, gyro_torque, hub_stress,
@@ -34,14 +35,14 @@ SAMPLES = 9     # temperatures stored along each disc's radius
 
 def rounded(x, digits=4):
     """Keep `digits` significant figures so the file stays small and stable."""
+    if np.ndim(x) == 0 and hasattr(x, "item"):
+        x = x.item()    # numpy scalar to plain number
     if isinstance(x, dict):
         return {k: rounded(v, digits) for k, v in x.items()}
     if isinstance(x, (list, tuple, np.ndarray)):
         return [rounded(v, digits) for v in x]
     if isinstance(x, (bool, str, int)) or x is None:
         return x
-    if isinstance(x, (np.integer, np.bool_)):
-        return x.item()
     return float(f"{float(x):.{digits}g}")
 
 
@@ -98,7 +99,7 @@ def headline():
         "power_kw": POWER / 1e3, "panel_area_m2": AI1[1],
         "panel_temp_k": panel_temperature(*AI1), "t_in_k": T_IN, "t_out_k": T_OUT, "rpm": RPM,
         "fluid": "meph", "coating": "paint", "disc_diameter_m": 2 * d.radius,
-        "disc_area_m2": d.area, "gap_m": d.gap, "film_hub_mm": d.h[0] * 1e3,
+        "disc_area_m2": d.area, "hub_radius_m": HUB_RADIUS, "gap_m": d.gap, "film_hub_mm": d.h[0] * 1e3,
         "film_rim_mm": d.h[-1] * 1e3, "film_kg": 2 * r.film, "oil_kg": 2 * r.oil_mass,
         "transit_s": d.transit_time, "rim_speed_ms": d.rim_speed, "flow_kg_s": 2 * d.mdot,
         "pump_w": whole.pump_power, "system_kg": whole.total,
@@ -108,6 +109,17 @@ def headline():
         "single_iss_gyros": r1.momentum / CMG_MOMENTUM,
         "single_torque_nm": gyro_torque(r1.momentum, half),
         "axle_twist_nm": gyro_torque(r.momentum, half)}
+
+
+def alternatives():
+    """The headline radiator built two other ways."""
+    main = disc_system(POWER, rpm=RPM, pairs=1, gap_ratio=GAP_RATIO).total
+    dark = disc_system(POWER, rpm=RPM, pairs=1, gap_ratio=GAP_RATIO,
+                       parts=Parts(shadow_oil=SHADOW_OIL)).total
+    small = disc_system(POWER, pairs=2, parts=replace(Parts(), folding=0.0))
+    return {"long_shadows": {"kg": dark, "extra_kg": dark - main},
+            "two_pairs": {"kg": small.total, "disc_diameter_m": 2 * small.disc.radius,
+                          "rpm": small.rpm, "lighter_percent": 100 * (1 - small.total / main)}}
 
 
 def build():
@@ -123,7 +135,7 @@ def build():
                                for k in COATING_KEYS}},
         "grid": grid, "profile": profile, "turn": turn,
         "loss": {"years": 5, "designs": comparison(years=5)},
-        **tables(), "crossover": sweep(),
+        **tables(), "alternatives": alternatives(), "crossover": sweep(),
         "orbit": {**simulate(), "options": shadow_options()}}
     return rounded(model)
 
