@@ -1,4 +1,5 @@
 """Piece 1: radiation, the SpaceX AI1 panel baseline, and the two kill checks."""
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,13 +7,11 @@ import numpy as np
 
 from .constants import (ALBEDO, E_CHARGE, EARTH_IR, EPS0, SIGMA, SOLAR, earth_view_vertical)
 
-EPS_DISC = 0.90     # both faces; film_emissivity() below is where this comes from
 EPS_PANEL = 0.90
 ALPHA_SOLAR = 0.30  # aged white, IR-black coating (Z-93 class)
 
-# Reported AI1 specs: (average compute W, deployable radiator m2, one side)
-AI1_JUNE = (120e3, 110.0)
-AI1_AUGUST = (175e3, 160.0)
+# SpaceX's published AI1 figures: average compute (W), deployable radiator (m2, one side)
+AI1 = (175e3, 160.0)
 
 _DATA = Path(__file__).parent / "data" / "dc705_extinction.csv"
 OIL_INDEX = 1.58    # refractive index of DC-705
@@ -83,6 +82,31 @@ def film_emissivity(thickness, T=330.0, eps_wall=0.92):
     ri = 1 - (1 - re) / OIL_INDEX**2
     rw = 1 - eps_wall
     return _planck_mean((1 - re) * (1 - rw * t2) / (1 - ri * rw * t2), grid, T)
+
+
+@dataclass(frozen=True)
+class Coating:
+    """What the disc is painted with. The film side shows the oil and the paint together."""
+    key: str
+    name: str
+    eps: float      # infrared emissivity, bare
+    alpha: float    # sunlight absorbed, after years in orbit
+
+    def film_eps(self, thickness):
+        h, e = _film_table(self.eps)
+        return np.interp(np.log(thickness), h, e)
+
+
+@lru_cache(maxsize=8)
+def _film_table(eps_wall):
+    h = np.geomspace(1e-5, 0.1, 60)
+    return np.log(h), np.array([film_emissivity(x, eps_wall=eps_wall) for x in h])
+
+
+PAINT = Coating("paint", "White radiator paint", 0.92, ALPHA_SOLAR)
+CARBON = Coating("carbon", "Bare carbon fibre", 0.82, 0.92)
+METAL = Coating("metal", "Polished aluminium", 0.05, 0.15)
+COATINGS = {c.key: c for c in (PAINT, CARBON, METAL)}
 
 
 # ---------------------------------------------------------------- check 2: plasma

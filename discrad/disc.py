@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .constants import SIGMA
-from .radiation import EPS_DISC, absorbed_per_face
+from .radiation import PAINT, absorbed_per_face
 
 HUB_RADIUS = 0.30   # m, where the film starts
 GAP_RATIO = 1.6     # distance between the two discs / disc radius
@@ -28,18 +28,19 @@ def film_thickness(nu, vdot, omega, r):
     return (3 * nu * vdot / (2 * np.pi * omega**2 * r**2)) ** (1 / 3)
 
 
-def surface_fluxes(T, h, fluid, eps=EPS_DISC, view=0.0):
+def surface_fluxes(T, h, fluid, coat=PAINT, view=0.0):
     """Net heat out of the film face and the back face (W/m2), and both surface temperatures.
 
     T is the flow-average film temperature. The coefficients are the exact fully developed
     solution for a film with a half-parabola velocity profile, cooled from both sides.
     """
-    env = absorbed_per_face(eps)
+    front, back = coat.film_eps(h), coat.eps
+    env_f, env_b = absorbed_per_face(front, coat.alpha), absorbed_per_face(back, coat.alpha)
     rk = h / fluid.conductivity(T)
     ts = tw = T
     for _ in range(4):
-        qf = eps * SIGMA * ts**4 - env
-        qb = (1 - view) * (eps * SIGMA * tw**4 - env)
+        qf = front * SIGMA * ts**4 - env_f
+        qb = (1 - view) * (back * SIGMA * tw**4 - env_b)
         ts = T - (0.2357 * qf - 0.1393 * qb) * rk
         tw = T + (0.1393 * qf - 0.4857 * qb) * rk
     return qf, qb, ts, tw
@@ -104,7 +105,7 @@ class Disc:
         return (self._over_area(self.T**4) / self._over_area(np.ones_like(self.r))) ** 0.25
 
 
-def design_disc(fluid, heat, T_in, T_out, rpm, gap_ratio=GAP_RATIO, eps=EPS_DISC,
+def design_disc(fluid, heat, T_in, T_out, rpm, gap_ratio=GAP_RATIO, coat=PAINT,
                 r_hub=HUB_RADIUS, nodes=NODES):
     """Size one disc so its film cools from T_in to T_out while shedding `heat` watts."""
     heat, T_in, T_out, rpm = np.broadcast_arrays(*(np.asarray(v, float) for v in
@@ -118,7 +119,7 @@ def design_disc(fluid, heat, T_in, T_out, rpm, gap_ratio=GAP_RATIO, eps=EPS_DISC
         return film_thickness(fluid.viscosity(T), mdot / fluid.density(T), omega, np.sqrt(r2))
 
     def slope(T, r2):  # d(r^2)/dT
-        qf, qb, _, _ = surface_fluxes(T, thickness(T, r2), fluid, eps, view)
+        qf, qb, _, _ = surface_fluxes(T, thickness(T, r2), fluid, coat, view)
         return -mdot * fluid.heat_capacity(T) / (np.pi * (qf + qb))
 
     s = np.linspace(0, 1, nodes).reshape((-1,) + (1,) * heat.ndim)
@@ -134,5 +135,5 @@ def design_disc(fluid, heat, T_in, T_out, rpm, gap_ratio=GAP_RATIO, eps=EPS_DISC
         r2[i + 1] = r2[i] + dT / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
     r = np.sqrt(r2)
     h = thickness(T, r2)
-    ts = surface_fluxes(T, h, fluid, eps, view)[2]
+    ts = surface_fluxes(T, h, fluid, coat, view)[2]
     return Disc(fluid, heat, omega, mdot, gap_ratio, r, T, ts, h)

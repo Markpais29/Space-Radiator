@@ -3,17 +3,18 @@ import numpy as np
 import pytest
 
 from discrad.fluids import DC705, MEPH, dc705_vapor_pressure_nasa
-from discrad.radiation import (AI1_AUGUST, AI1_JUNE, debye_length, film_emissivity,
-                               panel_area, panel_temperature, sheet_emissivity)
+from discrad.radiation import (AI1, debye_length, film_emissivity, panel_area,
+                               panel_temperature, sheet_emissivity)
 
 
-def test_ai1_panels_sit_near_322_k_alone_and_330_k_near_earth():
-    assert panel_temperature(*AI1_JUNE, sink=False) == pytest.approx(321.5, abs=0.5)
-    assert panel_temperature(*AI1_JUNE) == pytest.approx(330.4, abs=0.5)
+def test_ai1_panels_sit_near_322_k_alone_and_331_k_near_earth():
+    assert panel_temperature(*AI1, sink=False) == pytest.approx(321.7, abs=0.5)
+    assert panel_temperature(*AI1) == pytest.approx(330.6, abs=0.5)
 
 
-def test_both_published_ai1_specs_imply_the_same_temperature():
-    assert panel_temperature(*AI1_JUNE) == pytest.approx(panel_temperature(*AI1_AUGUST), abs=0.5)
+def test_an_earlier_reported_ai1_spec_implies_the_same_temperature():
+    """120 kW on 110 m2 was reported before SpaceX's own page said 175 kW on 160 m2."""
+    assert panel_temperature(120e3, 110.0) == pytest.approx(panel_temperature(*AI1), abs=0.5)
 
 
 def test_panel_area_inverts_panel_temperature():
