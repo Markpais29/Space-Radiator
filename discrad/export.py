@@ -15,6 +15,8 @@ from .constants import YEAR
 from .design import POWER, RPM, T_IN, T_OUT, single, twin
 from .disc import design_disc
 from .fluids import FLUIDS
+from .loss import comparison
+from .orbit import shadow_options, simulate
 from .radiation import AI1, COATINGS, panel_temperature
 from .spin import (CMG_MOMENTUM, Satellite, body_inertia, gyro_torque, hub_stress,
                    simulate_turn)
@@ -35,8 +37,10 @@ def rounded(x, digits=4):
         return {k: rounded(v, digits) for k, v in x.items()}
     if isinstance(x, (list, tuple, np.ndarray)):
         return [rounded(v, digits) for v in x]
-    if isinstance(x, (bool, str, int, np.integer)) or x is None:
-        return int(x) if isinstance(x, np.integer) else x
+    if isinstance(x, (bool, str, int)) or x is None:
+        return x
+    if isinstance(x, (np.integer, np.bool_)):
+        return x.item()
     return float(f"{float(x):.{digits}g}")
 
 
@@ -114,7 +118,9 @@ def build():
                              for k in FLUID_KEYS},
                    "coating": {k: {"name": COATINGS[k].name, "note": ""}
                                for k in COATING_KEYS}},
-        "grid": grid, "profile": profile, "turn": turn}
+        "grid": grid, "profile": profile, "turn": turn,
+        "loss": {"years": 5, "designs": comparison(years=5)},
+        "orbit": {**simulate(), "options": shadow_options()}}
     return rounded(model)
 
 
