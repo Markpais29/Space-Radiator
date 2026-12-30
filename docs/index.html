@@ -9,9 +9,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Keeping AI cool in space">
 <meta property="og:description" content="AI satellites make as much heat as a hundred room heaters, and space has no air to carry it away. Here is a lighter way to cool them: two spinning discs of hot oil.">
-<meta property="og:url" content="https://markpais29.github.io/space-radiator/">
-<meta property="og:image" content="https://markpais29.github.io/space-radiator/img/share.jpg">
+<meta property="og:url" content="https://markpais.com/Space-Radiator/">
+<meta property="og:image" content="https://markpais.com/Space-Radiator/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Mark Pais">
+<link rel="canonical" href="https://markpais.com/Space-Radiator/">
 <meta name="theme-color" content="#0a1024">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1024'/%3E%3Cellipse cx='11' cy='16' rx='5' ry='11' fill='%23ff8a3d'/%3E%3Cellipse cx='22' cy='16' rx='5' ry='11' fill='%23ffc27a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -66,23 +68,23 @@
         <p>That question started this project. Here is one answer: let hot oil do the shining. Two thin discs, each as wide as a school bus is long, spin like records. The oil spreads across them, thinner than a credit card at the edge. The rim catches it and sends it back for more.</p>
       </article>
 
-      <article class="step" id="step-5" data-scene="turn:single">
+      <article class="step" id="step-5" data-scene="turn:twin">
         <h2>Why two discs?</h2>
-        <p>A spinning disc acts like a spinning top. Try to tilt it and it pushes back. With one disc, the satellite can’t turn to face the ground. Add a second disc spinning the other way, and the two pushes cancel out.</p>
-        <p class="choices needs-3d">
-          <button type="button" data-turn="single" aria-pressed="true">Try it with one disc</button>
-          <button type="button" data-turn="twin" aria-pressed="false">Try it with two</button>
-        </p>
+        <p>They spin in opposite directions, so their pushes cancel out. That keeps the satellite steady, and lets it turn to face the ground whenever it needs to.</p>
       </article>
 
       <article class="step" id="step-6" data-scene="version:twin focus:hero">
-        <h2>What makes it better?</h2>
-        <p class="stat"><b>Lighter.</b> About a fifth less than NASA’s toughest target for panels.</p>
+        <h2>SpaceX’s panel, or two discs?</h2>
+        <p class="stat"><b>Shorter.</b> The discs are 11 m across. SpaceX’s panel is 30 m tall.</p>
+        <p class="stat"><b>Lighter.</b> About a fifth less than a panel that size, even at NASA’s toughest target.</p>
         <p class="stat"><b>Keeps its oil.</b> It probably loses less than a cup a year.</p>
-        <p class="stat"><b>Still turns.</b> One big disc gets stuck. Two don’t.</p>
+        <p class="choices needs-3d">
+          <button type="button" data-choose="panels" aria-pressed="false">Show SpaceX’s panel</button>
+          <button type="button" data-choose="twin" aria-pressed="true">Show the discs</button>
+        </p>
       </article>
 
-      <article class="step" id="step-7" data-scene="version:twin view:orbit focus:wide seek:0.27">
+      <article class="step" id="step-7" data-scene="version:twin view:orbit focus:wide seek:0.655">
         <h2>Does it really work?</h2>
         <p>On a computer, yes. Nobody has built one yet. The oil data comes from NASA’s lab tests, but the disc itself has never been tested. The next step is a small one, in a tank with the air pumped out.</p>
       </article>
@@ -136,8 +138,7 @@
     <fieldset class="pills">
       <legend class="sr">Which satellite</legend>
       <label><input type="radio" name="version" value="twin" checked><span>Twin discs</span></label>
-      <label><input type="radio" name="version" value="single"><span>One disc</span></label>
-      <label><input type="radio" name="version" value="panels"><span>Flat panels</span></label>
+      <label><input type="radio" name="version" value="panels"><span>SpaceX’s panel</span></label>
     </fieldset>
     <fieldset class="pills">
       <legend class="sr">Camera</legend>
@@ -167,7 +168,8 @@
   <h2>Why I started this</h2>
   <blockquote>
     <p>I was looking at how SpaceX plans to use big panels to shine the heat from its AI satellites out into space. It got me thinking. What other ways are there to get to the same result, and keep the chips cool?</p>
-    <p>So I started brainstorming. This is what came out of it.</p>
+    <p>So I started brainstorming. This is what came out of it. I dreamed it up, then brought it to life with Claude.</p>
+    <p class="by"><a href="https://markpais.com">Mark Pais</a>, astrophysics at Michigan State University</p>
   </blockquote>
 </section>
 
@@ -199,25 +201,27 @@
 <section class="apart" id="apart" data-design="default">
   <div class="intro">
     <h2>What sets this apart</h2>
-    <p>In 1984, an engineer at NASA’s Jet Propulsion Laboratory sketched a cooler made from one spinning disc with oil flowing across it. The report never mentions its big problem: a spinning disc makes a satellite very hard to turn. This project solves that, picks an oil that lasts, and fits the idea to today’s AI satellites.</p>
+    <p>SpaceX plans to cool its AI satellites with one giant panel. This design does the same job with two spinning discs of hot oil. A search of papers and patents found nobody who had paired two oil discs before.</p>
   </div>
 
   <div class="feats">
     <article class="feat wide">
       <div>
-        <h3>The satellite can still turn.</h3>
-        <p>A second disc, spinning the other way, cancels the push of the first. A search of papers and patents found nobody who had paired two oil discs before.</p>
+        <h3>A third as long as SpaceX’s panel.</h3>
+        <p>The discs are 11 m across. SpaceX’s panel stands 30 m tall. Both shed the same heat. Drag the picture to compare.</p>
       </div>
-      <div class="pic wheels" aria-hidden="true">
-        <p><span>One big disc fights like <b data-n="gyros"></b> of the wheels that steer the space station</span><svg data-draw="wheels"></svg></p>
-        <p class="ours"><span>Two discs</span><b>They cancel out</b></p>
+      <div class="vs">
+        <img src="img/vs-discs.jpg" alt="The same satellite with two spinning discs of hot oil" width="1240" height="826" loading="lazy">
+        <img src="img/vs-panel.jpg" alt="The satellite with one long flat panel, the way SpaceX plans it" width="1240" height="826" loading="lazy">
+        <span>SpaceX’s way</span><span>These discs</span><i></i>
+        <input type="range" id="compare" min="0" max="100" value="50" aria-label="Slide to compare SpaceX’s panel with these discs">
       </div>
     </article>
 
     <article class="feat wide">
       <div>
         <h3>It’s lighter.</h3>
-        <p>About <b data-n="weight"></b> (<span data-n="weight_lb"></span>) to cool one AI satellite, and probably no more than <span data-n="likely_high"></span>. Panels that meet NASA’s toughest target would weigh <span data-n="goal_kg"></span>.</p>
+        <p>About <b data-n="weight"></b> (<span data-n="weight_lb"></span>) to cool one AI satellite, and probably no more than <span data-n="likely_high"></span>. A panel as big as SpaceX’s, built to NASA’s toughest target, would weigh <span data-n="goal_kg"></span>.</p>
       </div>
       <div class="pic bars" aria-hidden="true">
         <p class="ours"><span>These discs</span><i></i><b data-n="weight"></b></p>
@@ -248,11 +252,23 @@
     </article>
 
     <article class="feat">
+      <div class="pic steady" aria-hidden="true">
+        <svg viewBox="0 0 380 170" fill="none">
+          <ellipse cx="112" cy="92" rx="34" ry="66" fill="#ff8a3d"/><ellipse cx="268" cy="92" rx="34" ry="66" fill="#ff8a3d"/>
+          <path d="M112 92H268" stroke="#a8b1cc" stroke-width="6"/><rect x="164" y="70" width="52" height="44" rx="7" fill="#223059" stroke="#eef1fb" stroke-width="2.5"/>
+          <g stroke="#eef1fb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M62 128C42 96 46 48 74 26"/><path d="M58 32l18 -8 2 20"/><path d="M318 56C338 88 334 136 306 158"/><path d="M322 152l-18 8 -2 -20"/></g>
+        </svg>
+      </div>
+      <h3>It stays steady.</h3>
+      <p>The two discs spin in opposite directions, so their pushes cancel out and the satellite turns as normal.</p>
+    </article>
+
+    <article class="feat">
       <ol class="pic timeline">
-        <li><b>1984</b> A spinning oil disc, at NASA’s JPL</li>
+        <li><b>1984</b> A spinning oil disc, sketched at NASA’s JPL</li>
         <li><b>1985</b> An oil that lasts, made for NASA</li>
         <li><b>1992</b> A spinning rim that catches liquid</li>
-        <li class="ours"><b>2026</b> All together, with two discs, for AI</li>
+        <li class="ours"><b>2026</b> All together, as a pair, for AI satellites</li>
       </ol>
       <h3>It finishes old ideas.</h3>
       <p>The pieces sat in old reports and patents. This project joins them up and works out whether the result holds together.</p>
@@ -272,7 +288,7 @@
     </thead>
     <tbody role="rowgroup">
       <tr role="row">
-        <th scope="row" role="rowheader">Flat panels <span>today</span></th>
+        <th scope="row" role="rowheader">Flat panels <span>SpaceX’s way</span></th>
         <td role="cell" data-label="Weight"><span data-n="panel_weight"></span></td>
         <td role="cell" data-label="Oil lost in 5 years">None</td>
         <td role="cell" data-label="Can it cool while turning?" class="yes">Yes</td>
@@ -338,14 +354,10 @@
 
 <section class="chapter" id="turning">
   <div class="words">
-    <h2>Why two discs?</h2>
-    <p>A spinning disc is a gyroscope. One disc big enough for the whole job would store <span data-n="single_spin"></span> of spin, as much as <span data-n="single_gyros"></span> of the gyros that steer the space station. It fights every turn.</p>
-    <p>Two discs spinning opposite ways add up to zero, so the satellite turns normally.</p>
+    <h2>How does it turn?</h2>
+    <p>A spinning disc pushes back when you tilt it. These two spin in opposite directions, so the pushes add up to zero and the satellite turns normally.</p>
     <p><strong>The catch:</strong> the twist doesn’t vanish. It runs through the axle between the discs instead, <span data-n="axle_twist"></span> in a turn of half a degree a second.</p>
-    <p class="buttons needs-3d">
-      <button type="button" class="button" data-show="version:single turn">Watch one disc try</button>
-      <button type="button" class="button" data-show="version:twin turn">Watch the pair</button>
-    </p>
+    <p class="buttons needs-3d"><button type="button" class="button" data-show="version:twin turn">Watch it turn</button></p>
   </div>
   <figure data-chart="turn"></figure>
 </section>
@@ -398,7 +410,7 @@
     <h2>Where the idea comes from</h2>
     <p>Most of the parts are old ideas, and they deserve the credit. A literature search turned up no earlier design that pairs two oil discs so the satellite can still turn. If you know of some, please <a href="https://github.com/markpais29/space-radiator/issues">tell me</a>.</p>
     <ul>
-      <li><strong>The closest earlier design</strong> is David Elliott’s rotating disk radiator, <a href="https://www.osti.gov/servlets/purl/10183849">JPL, 1984</a>: a hollow aluminium disc 17 m across, turning 10 times a minute, with silicone oil flowing inside it. Here there are two discs, the oil is on the open outer face, and the gutter spins too. Elliott’s closed disc would lose even less oil, so it deserves another look.</li>
+      <li><strong>The closest earlier design</strong> is David Elliott’s rotating disk radiator, <a href="https://www.osti.gov/servlets/purl/10183849">JPL, 1984</a>: a hollow aluminium disc 17 m across, turning 10 times a minute, with silicone oil flowing inside it. This design uses a pair, keeps the oil on the open outer face, and spins the gutter too. Elliott’s closed disc would lose even less oil, so it deserves another look.</li>
       <li><strong>Spinning things opposite ways</strong> was proposed for a reactor cooler in 1988, with <a href="https://scispace.com/papers/rotating-solid-radiative-coolant-system-for-space-nuclear-42gkuirgpo">four rings full of liquid lithium</a>, by Apley and Babb.</li>
       <li><strong>Other spinning film radiators</strong> were studied in the 1980s by Prenger and Sullivan and by Song and Louis. A <a href="https://ntrs.nasa.gov/citations/19940032314">1994 NASA review</a> judged them too heavy, because a bare liquid film barely glows. Here the film sits on a painted disc, and oil and paint together glow almost as well as a perfect radiator.</li>
       <li><strong>Droplet radiators</strong> go back to Mattick and Hertzberg in 1981. <a href="https://ntrs.nasa.gov/citations/19870010920">NASA’s 1987 report</a> is where the loss figures come from. Droplets have been made and caught in orbit, on the shuttle and on <a href="https://scispace.com/papers/study-of-generation-and-collection-of-monodisperse-droplets-26fkckz16m">Mir</a>.</li>
@@ -424,7 +436,7 @@
 <footer>
   <p><a href="https://github.com/markpais29/space-radiator">Code and full source list on GitHub</a></p>
   <p>Main sources: <a href="https://www.spacex.com/spacexai/starmind">SpaceX AI1 figures</a>, <a href="https://ntrs.nasa.gov/citations/19870010920">NASA TM 89852</a> (droplet radiators), <a href="https://ntrs.nasa.gov/citations/19860006911">NASA CR-175033</a> (the oils), <a href="https://ntrs.nasa.gov/citations/19970023379">Englehart and others, 1996</a> (how well oil glows), <a href="https://ntrs.nasa.gov/api/citations/20260002836/downloads/ICES_Paper-MARVL_FINAL_v2.pdf">NASA MARVL</a> (panel weights), <a href="https://ntrs.nasa.gov/citations/20100021932">space-station gyros</a>.</p>
-  <p>Earth images: NASA. A personal project, not connected to SpaceX or NASA.</p>
+  <p>Made by <a href="https://markpais.com">Mark Pais</a>. Earth images: NASA. A personal project, not connected to SpaceX or NASA.</p>
 </footer>
 <noscript><p class="noscript">The live model needs JavaScript. The write-up and results are also in the <a href="https://github.com/markpais29/space-radiator">README on GitHub</a>.</p></noscript>
 </body>

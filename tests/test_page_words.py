@@ -30,13 +30,16 @@ CLAIMS = {
     "as big as a volleyball court": abs(HEAD["panel_area_m2"] / (18 * 9) - 1) < 0.05,
     "as wide as a school bus is long": 10.5 < HEAD["disc_diameter_m"] < 12.5,   # 35 to 40 ft
     "thinner than a credit card at the edge": HEAD["film_rim_mm"] < 0.76,
-    "About a fifth less than NASA’s toughest target":
+    "About a fifth less than a panel that size, even at NASA’s toughest target":
         0.17 < 1 - HEAD["likely_kg"]["middle"] / GOAL < 0.25 and HEAD["likely_kg"]["high"] < GOAL,
     "less than a cup a year": LOSS["discs_meph"]["kg_yr"] < CUP,
     "under a cup a year": LOSS["discs_meph"]["kg_yr"] < CUP,
     "usual oil would all evaporate within a year":
         LOSS["discs_dc705"]["parts"][0]["kg_yr"] > oil_on_board_dc705(),
-    "One big disc gets stuck": HEAD["single_final_error_deg"] > 20 > HEAD["twin_worst_error_deg"],
+    "The discs are 11 m across. SpaceX’s panel is 30 m tall.":
+        round(HEAD["disc_diameter_m"]) == 11 and HEAD["panel_tall_m"] == 30,
+    "A third as long as SpaceX’s panel": 0.30 < HEAD["disc_diameter_m"] / HEAD["panel_tall_m"] < 0.37,
+    "their pushes cancel out": HEAD["twin_worst_error_deg"] < 0.5,
     "hundreds of tiny holes":
         200 < 2 * HEAD["disc_area_m2"] * meteoroid_count(GRAIN) * YEAR < 1000,
 }

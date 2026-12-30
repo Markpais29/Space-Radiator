@@ -37,6 +37,7 @@ const SLOWED = 8;           // the discs are drawn turning this many times slowe
 const SLOW_MOTION = 32;     // and slower still while words explain them, so the eye can follow the oil
 const HERO_PHASE = 0.85;    // time of day in the close view, as a share of the orbit. 0 is noon.
                             // Mid-morning stands the solar wings upright, clear of the page's text.
+const ORBIT_PHASE = 0.04;   // where the orbit view sets off from: just after noon, lit from the front
 const TURN_SPEED = 20;      // the turn demo plays this many times faster than life
 const TURN_REST = 3;        // seconds it holds the last pose before starting again
 const LOOK_AWAY = 22 * Math.PI / 180;   // the antenna starts this far off straight down
@@ -56,8 +57,10 @@ const SHOTS = {
   film: { from: [-0.50, 0.25, 0.83], fov: 34, fill: 0.76 },
   computers: { from: [-0.52, 0.30, 0.80], fov: 34, fill: 0.62 },
   panels: { from: [-0.52, 0.42, 0.74], fov: 34, fill: 0.86, phase: 0.80 },
-  wide: { from: [-0.875, 0.29, 0.385], fov: 54, fill: 0.92 },        // the Sun sets in frame
-  widePanels: { from: [-0.72, 0.29, 0.63], fov: 50, fill: 0.92 },   // flat panels look best from here
+  // As the satellite goes round, its wings sweep like clock hands. From this side the near one always
+  // swings to the right, away from the page's text, and the Sun rises in frame.
+  wide: { from: [0.895, 0.29, 0.335], fov: 54, fill: 0.92 },
+  widePanels: { from: [0.72, 0.29, 0.63], fov: 50, fill: 0.92 },    // flat panels look best from here
   turn: { from: [-0.62, 0.62, 0.47], fov: 62, fill: 0.40, phase: 0.295 },    // Sun low, so the ground below is dark
 };
 for (const s of Object.values(SHOTS)) s.from = new Vector3(...s.from).normalize();
@@ -100,7 +103,8 @@ vec3 inferno(float t) {
   vec3 c = clamp(${INFERNO.map((c) => `vec3(${c.map((v) => v.toFixed(5))})`).reduceRight((sum, c) => `${c} + t * (${sum})`)}, 0., 1.);
   return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));      // to linear light
 }
-vec3 ramp(float t) { return HEAT == 1 ? inferno(t) : ember(t); }
+// In Earth's shadow the glow only drops to about 60%, so cool oil must not look nearly black.
+vec3 ramp(float t) { return HEAT == 1 ? inferno(t) : ember(max(t, .56 + .2 * t)); }
 `;
 
 // Radiating faces: the oil film, the painted back of a disc, a flat panel, or the film's cut edge.
@@ -291,8 +295,7 @@ void main() {
 // sight dips. Drawn about three times deeper than life so it reads at this size.
 const AIR_FRAGMENT = /* glsl */`
 precision highp float;
-varying vec3 vBall, vWorld, vNormal2;
-varying vec2 vUv2;
+varying vec3 vWorld;
 uniform vec3 uSun, uCentre;
 ${RAMPS}
 void main() {
@@ -761,7 +764,6 @@ function buildDisc() {
   }
   spin.add(k.build());
   mount.add(spin, whole);
-  mount.userData.disc = true;
   return { mount, spin, whole };
 }
 
@@ -817,8 +819,9 @@ function spinArrow(radius, from, sweep) {
 }
 
 // Small arrows that slide along straight lanes to show which way the oil goes. A lane is a pair
-// of points; slide(t) moves the arrows on, one lap for each whole t.
-function slidingArrows(paint, shape, lanes, each) {
+// of points; slide(t) moves the arrows on, one lap for each whole t. They grow in over the first
+// part of the lane, `grow`, and shrink away at the end.
+function slidingArrows(paint, shape, lanes, each, grow = 0.12) {
   const mesh = new InstancedMesh(shape, undefined, lanes.length * each);
   const at = new Vector3(), size = new Vector3(), m = new Matrix4();
   const paths = lanes.map(([a, b]) => {
@@ -832,7 +835,7 @@ function slidingArrows(paint, shape, lanes, each) {
     paths.forEach((p, i) => {
       for (let j = 0; j < each; j++) {
         const u = (j / each + t + i * 0.37) % 1;
-        const grown = clamp(Math.min(u, 1 - u) / 0.12, 0, 1);           // they grow in and shrink away
+        const grown = clamp(Math.min(u / grow, (1 - u) / 0.12), 0, 1);
         size.setScalar(grown < 0.2 ? 0 : grown);
         mesh.setMatrixAt(i * each + j, m.compose(at.lerpVectors(p.from, p.to, u), p.turn, size));
       }
@@ -876,8 +879,7 @@ function buildSatellite(headline) {
     .add('metal', new CylinderGeometry(0.25, 0.25, 0.20, 32), { turn: [HALF, 0, 0] })
     .add('dark', new CylinderGeometry(0.28, 0.28, 0.05, 32), { turn: [HALF, 0, 0] }).build());
 
-  // Disc 1 is disc 0 turned over, so the same spin on both comes out counter-rotating. The
-  // single-disc version uses disc 0 at its own size.
+  // Disc 1 is disc 0 turned over, so the same spin on both comes out counter-rotating.
   const discs = [buildDisc(), buildDisc()];
   discs[1].mount.rotation.set(Math.PI, 0, 0.3);
   const cut = buildCut(headline.film_hub_mm || 3.2, headline.film_rim_mm || 0.57);
@@ -890,7 +892,8 @@ function buildSatellite(headline) {
   const lanes = [-0.24, -1.15, -2.05, -2.95, -3.85].map((a) => lane(CUT.bare + a, BUILT.hub + 0.5, 0.16, BUILT.radius - 0.35, 0.06));
   const out = slidingArrows('out', chevron, lanes, 5);
   const home = slidingArrows('flow', new ConeGeometry(0.19, 0.55, 14),
-    Array.from({ length: SPOKES }, (_, i) => lane(spokeAngle(i), BUILT.radius - 0.5, -0.10, BUILT.hub + 0.35, -0.46)), 4);
+    Array.from({ length: SPOKES }, (_, i) => lane(spokeAngle(i), BUILT.radius - 0.5, -0.10, BUILT.hub + 0.35, -0.46)), 4,
+    0.45);       // slowly, because near the rim the spoke is too close to the disc for a big arrow
   cut.add(out.mesh);
   discs[0].spin.add(home.mesh);
   discs[0].mount.add(cut);
@@ -907,13 +910,12 @@ function buildSatellite(headline) {
   }
   craft.add(bus, booms, wings, panels, ...axles, ...bearings, discs[0].mount, discs[1].mount);
 
-  // `twin`, `single` and `panels` run from 0 to 1 as one version turns into another.
-  function fit({ radius, singleRadius, gap, panel, twin, single, panels: flat }) {
-    const box = Math.cbrt(panel * panel), pair = radius / BUILT.radius * twin, big = singleRadius / BUILT.radius * single;
-    const sizes = [pair + big, pair];
+  // `twin` and `panels` run from 0 to 1 as one version turns into the other.
+  function fit({ radius, gap, panel, twin, panels: flat }) {
+    const box = Math.cbrt(panel * panel), size = Math.max(radius / BUILT.radius * twin, 0.001);
     bus.scale.setScalar(box);
     for (const i of [0, 1]) {
-      const size = Math.max(sizes[i], 0.001), sign = i ? -1 : 1, end = gap / 2 - (BUILT.brace + 0.16) * size;
+      const sign = i ? -1 : 1, end = gap / 2 - (BUILT.brace + 0.16) * size;
       discs[i].mount.visible = axles[i].visible = bearings[i].visible = size > 0.02;
       discs[i].mount.scale.setScalar(size);
       discs[i].mount.position.z = sign * gap / 2;
@@ -924,7 +926,7 @@ function buildSatellite(headline) {
     }
     panels.visible = flat > 0.02;
     panels.scale.set(panel * Math.max(flat, 0.001), panel, panel);
-    const root = Math.max(BUILT.wingRoot * panel, sizes[0] * BUILT.radius + 1.9);
+    const root = Math.max(BUILT.wingRoot * panel, size * BUILT.radius + 1.9);
     for (const i of [0, 1]) {
       const sign = i ? -1 : 1;
       wings.children[i].scale.setScalar(panel);
@@ -933,7 +935,7 @@ function buildSatellite(headline) {
       booms.children[i].position.y = sign * 1.5 * box;
     }
   }
-  return { craft, bus, panels, discs, cut, arrows: [...arrows, out.mesh, home.mesh], out, home, fit };
+  return { craft, bus, wings, panels, discs, cut, arrows: [...arrows, out.mesh, home.mesh], out, home, fit };
 }
 
 // ---------------------------------------------------------------- materials
@@ -947,9 +949,10 @@ function makeMaterials(look, shared, sky) {
     fragmentShader, uniforms: sky, depthWrite: false, ...more });
   const set = { film: face(0), bare: face(1), earth: globe(EARTH_FRAGMENT),
     air: globe(AIR_FRAGMENT, { side: BackSide, blending: AdditiveBlending, depthTest: false }),
-    wave: new ShaderMaterial({ vertexShader: WAVE_VERTEX, fragmentShader: WAVE_FRAGMENT, side: DoubleSide, transparent: true,
-      blending: AdditiveBlending, depthWrite: false,
-      uniforms: { uTime: shared.uTime, uPixels: shared.uPixels, uWaves: shared.uWaves, uTint: { value: new Color(...(HEAT ? [1.1, 0.42, 0.07] : [1.5, 0.62, 0.20])) } } }) };
+    wave: new ShaderMaterial({ vertexShader: WAVE_VERTEX, fragmentShader: WAVE_FRAGMENT, side: DoubleSide,
+      transparent: true, blending: AdditiveBlending, depthWrite: false,
+      uniforms: { uTime: shared.uTime, uPixels: shared.uPixels, uWaves: shared.uWaves,
+        uTint: { value: HEAT ? new Color(1.1, 0.42, 0.07) : new Color(1.5, 0.62, 0.20) } } }) };
 
   if (HEAT) {
     const cool = (color, { grid = [0, 0], oil = -1, warms = 0 } = {}) => new ShaderMaterial({ side: DoubleSide,
@@ -959,8 +962,9 @@ function makeMaterials(look, shared, sky) {
     // Colours from the dark end of the same scale, so nothing off the scale is on screen.
     const body = cool(0x5d126e), faint = cool(0x3b0964), box = cool(0x5d126e, { warms: 1 }), wing = cool(0x3b0964, { grid: [1, 8] });
     const atRim = cool(0, { oil: TEMPS - 1 }), atHub = cool(0, { oil: 0 });
-    return Object.assign(set, { white: body, rack: box, dark: faint, slot: box, lamp: faint, foil: body, metal: body, glass: body, axle: body, mark: faint,
-      cells: wing, blanket: wing, panel: face(2), rim: atRim, spoke: atRim, pump: atRim, hub: atHub, pipe: atHub, cap: atHub });
+    return Object.assign(set, { white: body, foil: body, metal: body, glass: body, axle: body, rack: box, slot: box,
+      dark: faint, lamp: faint, mark: faint, cells: wing, blanket: wing, panel: face(2),
+      rim: atRim, spoke: atRim, pump: atRim, hub: atHub, pipe: atHub, cap: atHub });
   }
 
   const std = (color, roughness, metalness, more) => new MeshStandardMaterial({ color, roughness, metalness, ...more });
@@ -1051,8 +1055,8 @@ class Callout {
     this.seen = [];                                            // the points in view, in pixels: { i, x, y }
     this.el = div(`position:absolute;left:0;top:0;display:flex;gap:8px;width:max-content;padding:5px 11px 6px;${PLATE}${FADE}`, box);
     if (number) {
-      div('flex:none;width:20px;height:20px;border-radius:50%;background:#ff8a3d;color:#0a1024;font-size:13px;font-weight:700;line-height:20px;text-align:center', this.el)
-        .textContent = number;
+      div('flex:none;width:20px;height:20px;border-radius:50%;background:#ff8a3d;color:#0a1024;'
+        + 'font-size:13px;font-weight:700;line-height:20px;text-align:center', this.el).textContent = number;
     }
     this.words = div('white-space:pre-line', this.el);
     this.mark = svg('g', { style: FADE, fill: 'none', 'stroke-linejoin': 'round' }, lines);
@@ -1074,14 +1078,10 @@ class Callout {
     this.shown = this.fresh = on;
     this.faded = 0;
   }
-  track(i, camera, size) {       // where one of its points is on screen now
-    at.copy(this.points[i]).applyMatrix4(this.part.matrixWorld).project(camera);
-    return { i, x: (at.x + 1) * size.w / 2, y: (1 - at.y) * size.h / 2 };
-  }
-  draw(camera, size, dt) {
+  draw(dt, pixels) {             // `pixels` tells where a point of a part is on screen
     const { spot } = this;
     if (!spot || (!this.shown && (this.faded += dt) > 0.5)) return;          // nothing to see
-    const to = this.track(spot.i, camera, size), end = this.end ||= { ...to };
+    const to = pixels(this.points[spot.i], this.part), end = this.end ||= { ...to };
     if (this.fresh) { this.left = spot.left; this.top = spot.top; end.x = to.x; end.y = to.y; this.fresh = false; }
     this.left += (spot.left - this.left) * ease(7, dt); this.top += (spot.top - this.top) * ease(7, dt);
     end.x += (to.x - end.x) * ease(10, dt); end.y += (to.y - end.y) * ease(10, dt);
@@ -1093,7 +1093,6 @@ class Callout {
     this.dot.setAttribute('cx', x.toFixed(1)); this.dot.setAttribute('cy', y.toFixed(1));
   }
 }
-const at = new Vector3();
 
 // A coarse map of the view in 8-pixel squares. Each holds the price of covering it with words:
 // nothing for empty sky, a little for a solar wing, far too much for a disc or the page's title.
@@ -1161,8 +1160,10 @@ const lineHits = (x1, y1, x2, y2, { left, top, width, height }, edge = 6) => {
 // the tidiest. `boxes` are taken already, and so is the spot `taken` with its line.
 const LEFT_OUT = 4000;        // what it costs to leave one out
 function arrange(callouts, cover, free, boxes, taken) {
-  const clash = (a, b) => (a.left < b.left + b.width + 10 && b.left < a.left + a.width + 10 && a.top < b.top + b.height + 10 && b.top < a.top + a.height + 10)
-    || linesCross(a.x, a.y, a.edge, a.down, b.x, b.y, b.edge, b.down) || lineHits(a.x, a.y, a.edge, a.down, b) || lineHits(b.x, b.y, b.edge, b.down, a);
+  const touch = (a, b) => a.left < b.left + b.width + 10 && b.left < a.left + a.width + 10
+    && a.top < b.top + b.height + 10 && b.top < a.top + a.height + 10;
+  const clash = (a, b) => touch(a, b) || linesCross(a.x, a.y, a.edge, a.down, b.x, b.y, b.edge, b.down)
+    || lineHits(a.x, a.y, a.edge, a.down, b) || lineHits(b.x, b.y, b.edge, b.down, a);
   const options = callouts.map((c) => {
     const list = [], step = free.right - free.left < 480 ? 6 : 12;
     for (let top = free.top + 10; top + c.tall <= free.bottom - 10; top += step) {
@@ -1176,7 +1177,8 @@ function arrange(callouts, cover, free, boxes, taken) {
           if (!beside && top < y + 18 && top + c.tall > y - 18) continue;
           const edge = beside ? (right ? left : left + c.wide) : clamp(x, left + 14, left + c.wide - 14);
           const down = beside ? top + Math.min(c.tall / 2, 16) : top > y ? top : top + c.tall;
-          list.push({ cost: price + Math.hypot(edge - x, down - y), i, x, y, left, top, edge, down, tick: beside ? (right ? -14 : 14) : 0, width: c.wide, height: c.tall });
+          list.push({ i, x, y, left, top, width: c.wide, height: c.tall, edge, down, tick: beside ? (right ? -14 : 14) : 0,
+            cost: price + Math.hypot(edge - x, down - y) });
         }
       }
     }
@@ -1218,14 +1220,13 @@ function makeRimDrawing({ box, lines }) {
   svg('rect', { x: 0.5, y: 0.5, width: RIM.width - 1, height: RIM.height - 1, rx: 10, fill: '#0b1230', 'fill-opacity': 0.88, stroke: '#3a4777' }, s);
   // the oil: a thin layer, the pool against the outer wall, and the way back
   svg('path', { d: `M12 ${Y(5)}L${X(31)} ${Y(3.4)}V${Y(28)}H${X(49.5)}V${Y(0)}H12Z`, fill: '#ff8a3d' }, s);
-  svg('path', { d: `M${X(40.5)} ${Y(0)}V${Y(-20)}Q${X(40.5)} ${Y(-25)} ${X(34)} ${Y(-25)}H12`, fill: 'none', stroke: '#ff8a3d', 'stroke-width': 1.5 * 16.9 }, s);
+  svg('path', { d: `M${X(40.5)} ${Y(0)}V${Y(-20)}Q${X(40.5)} ${Y(-25)} ${X(34)} ${Y(-25)}H12`,
+    fill: 'none', stroke: '#ff8a3d', 'stroke-width': 1.5 * 16.9 }, s);
   svg('path', { d: `M12 ${Y(0) + 2.5}H${X(0)}`, stroke: '#94a0be', 'stroke-width': 5 }, s);
   svg('path', { ...wall, d: `M${X(-26)} ${Y(23)}L${X(-3)} ${Y(30)}H${X(46)}Q${X(50)} ${Y(30)} ${X(50)} ${Y(26)}V${Y(0) + 1.5}` }, s);
   svg('path', { ...wall, d: `M${X(0)} ${Y(0) + 1.5}H${X(31)}V${Y(-16.6)}H12` }, s);
   svg('path', { ...wall, d: `M12 ${Y(-33.6)}H${X(36)}Q${X(50)} ${Y(-33.6)} ${X(50)} ${Y(-20)}V${Y(0)}` }, s);
-  for (const [x, y, way] of [[60, Y(-25), -1], [128, Y(-25), -1]]) {
-    svg('path', { ...wall, d: `M${x} ${y}h${18 * way}m${-6 * way}-5l${6 * way} 5l${-6 * way} 5`, stroke: '#0a1024', 'stroke-width': 2.2 }, s);
-  }
+  for (const x of [60, 128]) svg('path', { ...wall, d: `M${x} ${Y(-25)}h-18m6-5l-6 5l6 5`, stroke: '#0a1024', 'stroke-width': 2.2 }, s);
   const text = (x, y, t, fill, weight = 500) => {
     svg('text', { x, y, fill, 'font-size': 13, 'font-weight': weight, 'font-family': 'inherit' }, s).textContent = t;
   };
@@ -1287,7 +1288,8 @@ function makeMap({ box }, dark) {
 
 // What the colours mean in the heat look.
 function makeLegend({ box }, [low, high]) {
-  const el = div(`position:absolute;width:190px;padding:8px 12px 7px;box-sizing:border-box;font-size:13px;font-weight:500;color:#dfe5f4;${PLATE}${FADE}`, box);
+  const el = div('position:absolute;width:190px;padding:8px 12px 7px;box-sizing:border-box;'
+    + `font-size:13px;font-weight:500;color:#dfe5f4;${PLATE}${FADE}`, box);
   div(`height:10px;border-radius:5px;background:linear-gradient(to right,${Array.from({ length: 17 }, (_, i) => infernoHex(i / 16))})`, el);
   const row = div('display:flex;justify-content:space-between;margin-top:4px', el);
   for (const k of [low, (low + high) / 2, high]) div('', row).textContent = `${Math.round(k - FREEZING)} °C`;
@@ -1330,12 +1332,12 @@ function lookup(ts, values, t) {
 // Fills `container` with the view and returns the controls for it. `model` is model.json, parsed;
 // `textures` is the folder with the Earth pictures. Everything can be called at any time.
 //
-//   setVersion('twin' | 'single' | 'panels')
+//   setVersion('twin' | 'panels')
 //   setLook('real' | 'heat')
 //   setView('close' | 'orbit')     close holds the time of day still, orbit lets it run
 //   focus('hero' | 'film' | 'computers' | 'panels' | 'wide')     glides the camera to a shot
 //   setLabels(on), setWaves(on), setPulse(on)     words and map; heat waves; glowing computers
-//   setDesign({ radius, gap, rpm, x, temps, singleRadius, panelArea })
+//   setDesign({ radius, gap, rpm, x, temps, panelArea })
 //   setInsets({ left, right, top, bottom, avoid: [{ left, top, width, height }] })     what the page covers, in CSS pixels
 //   startTurn({ speed, at }), stopTurn()     the turn demo: times life, and seconds in to start from
 //   setSpeed(times life), setPaused(on), setEclipseMode('throttled' | 'full'), seek(0 to 1, 0 is noon)
@@ -1426,7 +1428,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
 
   // --- state. `goal` is the design asked for, `now` eases towards it.
   const goal = { radius: headline.disc_diameter_m / 2 || BUILT.radius, gap: headline.gap_m || 8.656, rpm: headline.rpm || 35,
-    singleRadius: headline.single_diameter_m / 2 || 7.19, panel: 1, twin: 1, single: 0, panels: 0 }, now = { ...goal };
+    panel: 1, twin: 1, panels: 0 }, now = { ...goal };
   const profile = new Float32Array(TEMPS), wanted = new Float32Array(TEMPS);
   for (let i = 0; i < TEMPS; i++) profile[i] = wanted[i] = 340 - 20 * i / (TEMPS - 1);
   // Each sample speaks for the ring of film around it, and outer rings have more area.
@@ -1443,6 +1445,14 @@ export function createScene(container, { model, look = 'real', textures = './tex
   const north = new Vector3(), noon = new Vector3(), east = new Vector3(), spare = new Quaternion();
   const white = new Color(1, 1, 1), dusk = new Color(1, 0.45, 0.18);
   const pose = (p, q = new Quaternion()) => q.setFromAxisAngle(zAxis, HALF - p * FULL);   // satellite axes -> screen axes
+
+  // Where a point is on screen, in CSS pixels. `p` is on the axes of `part`, or of the scene.
+  function pixels(p, part = scene) {
+    v1.copy(p).applyMatrix4(part.matrixWorld).project(camera);
+    return { x: (v1.x + 1) * size.w / 2, y: (1 - v1.y) * size.h / 2 };
+  }
+  const within = ({ left, top, width, height }, x, y, edge = 0) =>
+    x > left - edge && x < left + width + edge && y > top - edge && y < top + height + edge;
 
   // Close up, the near disc of the pair is cut open to explain it. Everywhere else it is whole.
   const explains = () => look === 'real' && (shot === 'hero' || shot === 'film'), cutOpen = () => version === 'twin' && explains();
@@ -1476,12 +1486,11 @@ export function createScene(container, { model, look = 'real', textures = './tex
 
   // The points a shot has to keep in the free area, in satellite axes.
   function subject() {
-    const { gap, panel: p } = goal, radius = goal.single ? goal.singleRadius : goal.radius, bus = 1.3 * Math.cbrt(p * p);
+    const { gap, radius, panel: p } = goal, bus = 1.3 * Math.cbrt(p * p);
     if (shot.startsWith('wide')) return rim(0, 26 * p);
     if (shot === 'computers') return box(bus);
     if (goal.panels && shot !== 'turn') return [...box(bus * 1.4), ...[-1, 1].map((y) => new Vector3(-31.8, y * 2.67, 0).multiplyScalar(p))];
-    const near = rim(gap / 2, radius + 0.5);
-    return goal.single ? [...near, ...box(bus)] : [...near, ...rim(-gap / 2, radius + 0.5)];
+    return [...rim(gap / 2, radius + 0.5), ...rim(-gap / 2, radius + 0.5)];
   }
 
   // Works out where to stand so the subject fills the free area. Near parts look bigger, so it
@@ -1512,10 +1521,25 @@ export function createScene(container, { model, look = 'real', textures = './tex
     stand.aim.copy(right).multiplyScalar(x).addScaledVector(up, y);
     stand.x = (area.left + area.right - size.w) / 2; stand.y = (area.top + area.bottom - size.h) / 2;
     if (shot === 'turn') { stand.x -= slope(target, right) * zoom / 2; stand.y += slope(antenna, up) * zoom / 2 + 0.10 * h; }
+    const flat = (p) => [(p.dot(right) - x) / (back - p.dot(from)) * zoom, (y - p.dot(up)) / (back - p.dot(from)) * zoom];
+    // The solar wings may run off the screen, but not over the page's text on the left. In orbit
+    // they go all the way round, so there it is their whole sweep that has to stay clear.
+    if (shot !== 'turn' && area.left > 0) {
+      const wide = shot.startsWith('wide'), tip = BUILT.wingRoot + BUILT.wing + 0.2, edges = [];
+      for (const z of [-4.2, 4.2]) {
+        if (wide) edges.push(...rim(z, tip));
+        else for (let y = BUILT.wingRoot; y < tip; y += 1.5) edges.push(new Vector3(0, y, z).applyQuaternion(turned), new Vector3(0, -y, z).applyQuaternion(turned));
+      }
+      const seenAt = edges.map((p) => flat(p.multiplyScalar(goal.panel))).filter(([, py]) => wide || Math.abs(py + stand.y) < size.h / 2 + 20);
+      const least = Math.min(...seenAt.map(([px]) => px)), short = area.left + (wide ? 12 : 34) - (size.w / 2 + stand.x + least);
+      if (short > 0) {                       // slide right, but not too near the edge, then step back for the rest
+        const slide = Math.min(short, 0.2 * w);
+        stand.x += slide; stand.far *= least / (least + short - slide);
+      }
+    }
     // If the page's title would cover the subject or the start of a wing, slide right or down to
     // clear it, or step back a little if there isn't room for that.
     if (!insets.avoid.length || shot === 'turn') return;
-    const flat = (p) => [(p.dot(right) - x) / (back - p.dot(from)) * zoom, (y - p.dot(up)) / (back - p.dot(from)) * zoom];
     for (const long of [BUILT.wingRoot, BUILT.wingRoot + 6]) for (const z of [-4, 4]) for (const s of [1, -1]) {
       seen.push(flat(v1.set(0, s * long, z).multiplyScalar(goal.panel).applyQuaternion(turned)));
     }
@@ -1523,7 +1547,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     for (let shrink = 1; shrink > 0.6; shrink -= 0.06) for (let s = 0; s < 260; s += 10) for (const [a, b] of [[1, 0], [0, 1], [0.7, 0.7]]) {
       const clear = seen.every(([px, py], i) => {
         const x = cx + px * shrink + a * s, y = cy + py * shrink + b * s, inside = x < area.right - 6 && y < area.bottom - 6;
-        return (inside || i >= points.length) && !insets.avoid.some((t) => x > t.left - 14 && x < t.left + t.width + 14 && y > t.top - 14 && y < t.top + t.height + 14);
+        return (inside || i >= points.length) && !insets.avoid.some((t) => within(t, x, y, 14));
       });
       if (clear) { stand.x += a * s; stand.y += b * s; stand.far /= shrink; return; }
     }
@@ -1544,7 +1568,8 @@ export function createScene(container, { model, look = 'real', textures = './tex
     if (!last) { begin(); return; }
     if (calm) melt();
     v1.copy(camera.position).sub(controls.target);
-    flight = { t: 0, start: { ...rig, aim: rig.aim.clone() }, zoom: v1.length() / rig.far, from: v1.clone().normalize(), to: swing || flight?.to ? SHOTS[shot].from : null };
+    flight = { t: 0, start: { ...rig, aim: rig.aim.clone() }, zoom: v1.length() / rig.far, from: v1.clone().normalize(),
+      to: swing || flight?.to ? SHOTS[shot].from : null };
   }
 
   const way = new Vector3();
@@ -1641,7 +1666,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     attitude.identity();
     info.asked_deg = info.error_deg = 0;
     if (turning) {
-      const t = Math.min(turnTime, end), path = version === 'single' ? turn.single : turn.twin;
+      const t = Math.min(turnTime, end), path = turn.twin;
       const f = t / (turn.t_s[1] - turn.t_s[0]), i = Math.min(Math.floor(f), turn.t_s.length - 2), u = f - i, p = path.q[i], q = path.q[i + 1];
       attitude.set(p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u, p[3] + (q[3] - p[3]) * u, p[0] + (q[0] - p[0]) * u).normalize();
       info.asked_deg = lookup(turn.t_s, turn.asked_deg, t);
@@ -1673,6 +1698,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     const fill = shot === 'turn' ? 1.7 : 1;                         // that shot looks at the shaded side
     glowBelow.intensity = (0.30 + 1.10 * day) * fill;
     scene.environmentIntensity = (0.13 + 0.68 * day) * fill;
+    sets.real.panel.emissiveIntensity = 0.04 + 0.31 * day;          // white panels go dark at night
     stars.quaternion.copy(frame);
     stars.material.uniforms.uBright.value = LOOKS[look].stars * (1.15 - 0.55 * Math.max(sunlit, day));
     far.position.copy(camera.position); far.position.y -= EARTH_DROP;
@@ -1690,7 +1716,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
   }
 
   // Heat waves, and the glow of the computers.
-  function updateWarmth(dt, run) {
+  function updateWarmth(dt) {
     const beat = 0.68 + 0.32 * Math.sin(clock * 1.7), k = ease(4, dt);
     warm.pulse += (pulse - warm.pulse) * k; warm.waves += (waves - warm.waves) * k;
     shared.uPulse.value = warm.pulse * beat; shared.uWaves.value = warm.waves;
@@ -1699,7 +1725,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     warmth.forEach((l, i) => {
       const side = i ? -1 : 1, out = now.gap / 2 - 1.6;
       l.position.set(0, 0, side * (out + (2.9 - out) * near));
-      l.intensity = 4.5 * film * (i ? now.twin : now.twin + now.single) + 15 * warm.pulse * beat;
+      l.intensity = 4.5 * film * now.twin + 15 * warm.pulse * beat;
     });
     for (const w of wavy) w.visible = warm.waves > 0.01;
     ship.out.slide(clock * 0.13); ship.home.slide(clock * 0.17);
@@ -1732,10 +1758,11 @@ export function createScene(container, { model, look = 'real', textures = './tex
     v1.multiplyScalar(groundDistance(v1.y)); v1.y += EARTH_DROP / EARTH_SIZE;
     sky.uStation.value.copy(v1).applyQuaternion(spare.copy(far.quaternion).invert());
 
-    const onScreen = (to) => { v2.copy(camera.position).addScaledVector(to, 1000).project(camera); return [(v2.x + 1) * size.w / 2, (1 - v2.y) * size.h / 2]; };
-    marks.trail.setAttribute('d', trail.map((p, i) => (i ? 'L' : 'M') + onScreen(p).map((n) => n.toFixed(1)).join(' ')).join(''));
-    const [x, y] = onScreen(target), { offsetWidth: w, offsetHeight: h } = marks.tag;
-    marks.tag.style.transform = `translate(${clamp(x - w / 2, area.left + 8, area.right - w - 8).toFixed(1)}px,${clamp(y + 22, area.top + 8, area.bottom - h - 8).toFixed(1)}px)`;
+    const onScreen = (to) => pixels(v2.copy(camera.position).addScaledVector(to, 1000));
+    marks.trail.setAttribute('d', trail.map((p, i) => { const { x, y } = onScreen(p); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join(''));
+    const { x, y } = onScreen(target), { offsetWidth: w, offsetHeight: h } = marks.tag;
+    const left = clamp(x - w / 2, area.left + 8, area.right - w - 8), top = clamp(y + 22, area.top + 8, area.bottom - h - 8);
+    marks.tag.style.transform = `translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`;
   }
 
   // ------------------------------------------------------------ words
@@ -1743,24 +1770,31 @@ export function createScene(container, { model, look = 'real', textures = './tex
   const overlay = makeOverlay(container), marks = makeTurnMarks(overlay);
   const map = makeMap(overlay, orbit.dark), legend = makeLegend(overlay, LOOKS.heat.range), rimDrawing = makeRimDrawing(overlay);
   const ring = (a, r, z = 0) => [Math.cos(a) * r, Math.sin(a) * r, z], R = BUILT.radius, near = discs[0].mount;
-  const say = (thing, points, text, shots, number) => Object.assign(new Callout(overlay, thing, points, text, number), { shots });
-  const along = (from, to, n, r, z) => Array.from({ length: n }, (_, i) => ring(from + (to - from) * i / (n - 1), r, z));     // points on an arc
+  // Places a line may end: along an arc on a disc, on the flat panel, on the bus.
+  const along = (from, to, n, r, z) => Array.from({ length: n }, (_, i) => ring(from + (to - from) * i / (n - 1), r, z));
+  const onPanel = [-26, -20, -14, -8].flatMap((x) => [[x, 2.4, 0], [x, -2.4, 0]]);
   const onBus = [[1.24, 0.3, 0.5], [1.24, -0.4, 0.2], [0.6, -0.8, 1.26], [0.3, 0.8, 1.26], [-0.6, 0.8, 1.26]];
+  const onSpokes = along(spokeAngle(0), spokeAngle(SPOKES - 1), SPOKES, 3.1, -0.25);       // one on each
+  // What can be said about each look and version, most important first, and in which shots.
+  const say = (part, points, text, shots, number) => Object.assign(new Callout(overlay, part, points, text, number), { shots });
   const said = {
     'real twin': [
       say(near, along(CUT.bare - 0.5, CUT.bare - 1.5, 5, 4.1, 0.08), 'Hot oil spreads out', ['hero', 'film'], 1),
       say(near, along(CUT.bare - 1.8, CUT.bare - 3.2, 8, R, 0.07), 'Caught at the rim', ['hero', 'film'], 2),
-      say(discs[0].spin, Array.from({ length: SPOKES }, (_, i) => ring(spokeAngle(i), 3.1, -0.25)), 'Pumped back through\nhollow spokes', ['hero', 'film'], 3),
+      say(discs[0].spin, onSpokes, 'Pumped back through\nhollow spokes', ['hero', 'film'], 3),
       say(ship.bus, onBus, 'The computers', ['hero', 'film', 'computers']),
       say(discs[1].mount, along(0, FULL * 0.92, 12, R, 0), 'Second disc,\nspins the other way', ['hero', 'film']),
     ],
-    'real single': [say(near, along(0, FULL * 0.92, 12, R - 0.6, 0.02), 'One big disc', ['hero', 'film']), say(ship.bus, onBus, 'The computers', ['hero', 'computers'])],
-    'real panels': [say(ship.panels, [-26, -20, -14, -8].flatMap((x) => [[x, 2.4, 0], [x, -2.4, 0]]), 'Flat panels', ['hero', 'panels']),
-      say(ship.bus, [...onBus, [0.6, 0.8, 1.26], [0, 1.1, 1.26]], 'The computers', ['hero', 'computers'])],
-    'heat panels': [say(ship.panels, [-26, -20, -14, -8].flatMap((x) => [[x, 2.4, 0], [x, -2.4, 0]]), '', ['hero', 'panels', 'widePanels'])],
+    'real panels': [
+      say(ship.panels, onPanel, 'Flat panels', ['hero', 'panels']),
+      say(ship.bus, [...onBus, [0.6, 0.8, 1.26], [0, 1.1, 1.26]], 'The computers', ['hero', 'computers']),
+    ],
+    'heat panels': [say(ship.panels, onPanel, '', ['hero', 'panels', 'widePanels'])],
+    'heat twin': [
+      say(near, along(0, FULL * 0.88, 8, 0.8, 0.05), '', ['hero', 'film', 'wide']),
+      say(near, along(0, FULL * 0.92, 12, R - 0.15, 0.02), '', ['hero', 'film', 'wide']),
+    ],
   };
-  said['heat twin'] = said['heat single'] = [
-    say(near, along(0, FULL * 0.88, 8, 0.8, 0.05), '', ['hero', 'film', 'wide']), say(near, along(0, FULL * 0.92, 12, R - 0.15, 0.02), '', ['hero', 'film', 'wide'])];
   const every = [...new Set(Object.values(said).flat())];
   const rimPoints = along(CUT.end + 0.3, CUT.bare - 0.3 + FULL, 14, R + 0.02, 0.07).map((p) => new Vector3(...p));
 
@@ -1768,16 +1802,13 @@ export function createScene(container, { model, look = 'real', textures = './tex
   const point = new Vector3();
   let busy = 0, think = 0, talking = 0, eyeFar = 1, rimSpot = null;
 
-  const pixels = (p, thing) => { v1.copy(p).applyMatrix4(thing.matrixWorld).project(camera); return { x: (v1.x + 1) * size.w / 2, y: (1 - v1.y) * size.h / 2 }; };
-
   // Outline of a part on screen, as [x, y, x, y, ...]. Null if some of it is behind the camera.
-  function outline(points, matrix) {
+  function outline(points, part) {
     const flat = [];
     for (const p of points) {
-      v1.copy(p).applyMatrix4(matrix);
-      if (v2.copy(v1).sub(camera.position).dot(eye) > -1) return null;
-      v1.project(camera);
-      flat.push((v1.x + 1) * size.w / 2, (1 - v1.y) * size.h / 2);
+      if (v1.copy(p).applyMatrix4(part.matrixWorld).sub(camera.position).dot(eye) > -1) return null;
+      const { x, y } = pixels(p, part);
+      flat.push(x, y);
     }
     return flat;
   }
@@ -1785,16 +1816,13 @@ export function createScene(container, { model, look = 'real', textures = './tex
   // Marks everything words should keep off.
   function survey() {
     cover.clear(size.w, size.h);
-    const p = now.panel, half = BUILT.chord / 2, root = Math.max(BUILT.wingRoot * p, Math.max(now.radius * now.twin, now.singleRadius * now.single) + 1.9);
-    const fill = (points, matrix, cost) => { const o = outline(points, matrix); if (o) cover.fill(o, cost); return o; };
-    for (const s of [1, -1]) for (let long = BUILT.wing; long > 2; long -= 4) {        // as much of each wing as is in front of the camera
-      const to = s * (root + long * p);
-      if (fill([[s * root, -half], [s * root, half], [to, half], [to, -half]].map(([y, z]) => new Vector3(0, y, z * p)), craft.matrixWorld, WING)) break;
+    const fill = (points, part, cost) => { const o = outline(points, part); if (o) cover.fill(o, cost); return o; };
+    for (const wing of ship.wings.children) for (let long = BUILT.wing; long > 2; long -= 4) {   // as much of it as is in front of the camera
+      if (fill([[0, -4], [0, 4], [long, 4], [long, -4]].map(([y, z]) => new Vector3(0, y, z)), wing, WING)) break;
     }
-    if (ship.panels.visible) fill([[-1.5, -2.7], [-1.5, 2.7], [-31.6, 2.7], [-31.6, -2.7]].map(([x, y]) => new Vector3(x, y, 0)), ship.panels.matrixWorld, NEVER);
-    for (const d of discs) if (d.mount.visible) fill(rim(0, R + 0.72), d.mount.matrixWorld, NEVER);
-    const reach = 1.9 * Math.cbrt(p * p);
-    fill(Array.from({ length: 12 }, (_, i) => new Vector3(Math.cos(i * FULL / 12) * reach, Math.sin(i * FULL / 12) * reach, 0).applyQuaternion(camera.quaternion)), scene.matrixWorld, NEVER);
+    if (ship.panels.visible) fill([[-1.5, -2.7], [-1.5, 2.7], [-31.6, 2.7], [-31.6, -2.7]].map(([x, y]) => new Vector3(x, y, 0)), ship.panels, NEVER);
+    for (const d of discs) if (d.mount.visible) fill(rim(0, R + 0.72), d.mount, NEVER);
+    fill(rim(0, 1.9 * ship.bus.scale.x).map((p) => p.applyQuaternion(camera.quaternion)), scene, NEVER);       // the bus, from any side
     for (const a of insets.avoid) cover.box(a, NEVER, 10);
     cover.add();
   }
@@ -1816,8 +1844,9 @@ export function createScene(container, { model, look = 'real', textures = './tex
     return best;
   }
 
-  // Is a point behind a disc? The slice taken out of the near one can be seen through.
-  function hidden(point) {
+  // Is a point on a part behind a disc? The slice taken out of the near one can be seen through.
+  function hidden(p, part) {
+    point.copy(p).applyMatrix4(part.matrixWorld);
     return discs.some((d, i) => {
       if (!d.mount.visible) return false;
       basis.copy(d.mount.matrixWorld).invert();
@@ -1840,16 +1869,15 @@ export function createScene(container, { model, look = 'real', textures = './tex
     put(map.el, view === 'orbit' && labels && !quiet && corner(map, [[1, 1], [0, 1], [1, 0]]));
     put(legend.el, look === 'heat' && turnTime === null && corner(legend, [[1, 1], [0, 1], [1, 0], [0, 0]]));
     const roomy = labels && !quiet && shot === 'hero' && look === 'real' && version === 'twin' && w >= 760 && h >= 380;
-    const ends = roomy ? rimPoints.map((p, i) => ({ i, ...pixels(p, near) })).filter((e) => !hidden(point.copy(rimPoints[e.i]).applyMatrix4(near.matrixWorld))) : [];
+    const ends = roomy ? rimPoints.map((p, i) => ({ i, ...pixels(p, near) })).filter((e) => !hidden(rimPoints[e.i], near)) : [];
     rimSpot = roomy ? corner(rimDrawing, [[1, 1], [0, 1], [1, 0], [0, 0]], ends) : null;
     if (rimSpot) boxes.push(rimSpot);
 
     const talk = quiet || !labels ? [] : (said[`${look} ${version}`] || []).filter((c) => {
       if (!c.shots.includes(shot)) return false;
       c.measure();
-      c.seen = c.points.map((_, i) => c.track(i, camera, size)).filter(({ i, x, y }) => x > area.left && x < area.right && y > area.top && y < area.bottom
-        && !insets.avoid.some((a) => x > a.left && x < a.left + a.width && y > a.top && y < a.top + a.height)
-        && !hidden(point.copy(c.points[i]).applyMatrix4(c.part.matrixWorld)));
+      c.seen = c.points.map((p, i) => ({ i, ...pixels(p, c.part) })).filter(({ i, x, y }) => x > area.left && x < area.right
+        && y > area.top && y < area.bottom && !insets.avoid.some((a) => within(a, x, y)) && !hidden(c.points[i], c.part));
       return c.seen.length;
     }).slice(0, clamp(Math.floor(w * h / 45000), 1, 6));
     // Words that still have a clear spot stay where they are. If the point they were tied to has
@@ -1877,7 +1905,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     said['heat twin'][0].write(`${celsius(Math.max(temps[0], temps[1]))} near the middle`);
     said['heat twin'][1].write(`${celsius(temps[TEMPS - 1])} at the rim`);
     said['heat panels'][0].write(`${celsius(shared.uPanel.value)} all over`);
-    for (const c of every) c.draw(camera, size, dt);
+    for (const c of every) c.draw(dt, pixels);
     rimDrawing.place(rimSpot, rimSpot && pixels(rimPoints[rimSpot.i], near));
     map.move(phase);
   }
@@ -1897,7 +1925,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     moveCamera(dt);
     updateOrbit(dt, run);
     updateSky(run);
-    updateWarmth(dt, run);
+    updateWarmth(dt);
     scene.updateMatrixWorld();
     updateTurn();
     updateWords(dt);
@@ -1972,14 +2000,14 @@ export function createScene(container, { model, look = 'real', textures = './tex
       if (v === version) return;
       melt();
       version = v;
-      for (const k of ['twin', 'single', 'panels']) goal[k] = +(k === v);
+      for (const k of ['twin', 'panels']) goal[k] = +(k === v);
       trail.length = 0;
       if (shot.startsWith('wide')) show('wide');
       else { dress(); glide(false); }
     }),
     setLook: (name) => change(() => { if (LOOKS[name] && name !== look) { melt(); look = name; dress(); } }),
     setView: (v) => change(() => {
-      if (v === 'close') setPhase(HERO_PHASE);
+      if (v !== view || turnTime !== null) setPhase(v === 'orbit' ? ORBIT_PHASE : HERO_PHASE);
       view = v; endTurn();
       show(v === 'orbit' ? 'wide' : 'hero');
     }),
@@ -1988,7 +2016,7 @@ export function createScene(container, { model, look = 'real', textures = './tex
     setWaves: (on) => change(() => { waves = !!on; }),
     setPulse: (on) => change(() => { pulse = !!on; }),
     setDesign: (d) => change(() => {
-      for (const k of ['radius', 'gap', 'rpm', 'singleRadius']) if (d[k]) goal[k] = d[k];
+      for (const k of ['radius', 'gap', 'rpm']) if (d[k]) goal[k] = d[k];
       if (d.panelArea) goal.panel = Math.sqrt(d.panelArea / BUILT.panelArea);
       if (d.temps && d.x) for (let i = 0; i < TEMPS; i++) wanted[i] = lookup(d.x, d.temps, i / (TEMPS - 1));
       frameShot();

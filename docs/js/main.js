@@ -139,7 +139,6 @@ function numbers(model, state) {
   const split = model.split(state);
   const better = split.pairs > 1 && split.kg < (1 - WORTH_SAYING) * weight;
   const droplet = crossover.series.find((d) => d.key === 'droplet').kg_per_kw[nearest(crossover.power_kw, state.power)];
-  const gyros = at('single_momentum_nms') / (h.single_momentum_nms / h.single_iss_gyros);
   const { options } = model.data.orbit;
   const { ai1, marks } = crossover;
 
@@ -152,7 +151,6 @@ function numbers(model, state) {
     kg_saved: `${near(panels.panel_goal - h.likely_kg.middle, 50)} kg`,
     likely_high: `${near(h.likely_kg.high, 10)} kg`,
     belt_weight: `${near(crossover.series.find((d) => d.key === 'belt').kg_per_kw[0] * state.power, 10)} kg`,
-    gyros: digits(gyros),
     panel_weight: `${digits(panels.panel_goal)} to ${kg(panels.panel_iss)}`,
     droplet_loss: kg(yearly(loss.droplet_meph)),
     droplet_weight: `${near(droplet * state.power, 10)} kg`,
@@ -172,18 +170,14 @@ function numbers(model, state) {
     panel_area: `${digits((h.panel_area_m2 * state.power) / h.power_kw)} m²`,
     panel_temp: celsius(h.panel_temp_k),
     panel_moving: 'Just pumps',
-    single_disc: `${digits(2 * at('single_radius_m'), 1)} m`,
     asked: `${digits(Math.max(...model.data.turn.asked_deg))}°`,
-    stuck_at: `${digits(h.single_stuck_at_deg)}°`,
-    wobble: `${digits(h.wobble_period_s)} s`,
+    steady: `${digits(h.twin_worst_error_deg, 1)}°`,
 
     // how it works
     wins_from: kw(Number(Math.max(...marks.map((m) => m.power_kw)).toPrecision(2))),
     ai1_weight: kg(ai1.satellite_kg),
     ai1_ratio: `${digits(1000 / ai1.satellite_kg_per_kw)} kW per ton`,
     break_even: `${digits(ai1.break_even_kg_per_m2, 1)} kg/m²`,
-    single_spin: `${digits(Number(at('single_momentum_nms').toPrecision(3)))} N·m·s`,
-    single_gyros: digits(gyros, gyros < 10 ? 1 : 0),
     axle_twist: `${digits(h.axle_twist_nm)} N·m`,
     oil_temp: celsius((h.t_in_k + h.t_out_k) / 2),
     orbit_min: digits(model.data.orbit.period_s / 60),
@@ -206,12 +200,6 @@ const LIVE = {
     ['Oil evaporated', 'evaporation', (n) => `a year, of ${n.oil} on board`],
     ['Oil film', 'film', () => 'thick, hub to rim'],
     ['Pumps use', 'pumps', (n) => `${n.pump_share} of computing`],
-  ],
-  single: [
-    ['The disc', 'single_disc', () => 'across'],
-    ['Stored spin', 'single_spin', (n) => `like ${n.single_gyros} space-station gyros`],
-    ['Asked to turn', 'asked', (n) => `gets stuck at ${n.stuck_at}`],
-    ['Then it wobbles', 'wobble', () => 'for each swing'],
   ],
   panels: [
     ['Panel area', 'panel_area', () => 'on one side'],
@@ -262,7 +250,7 @@ const steps = $$('.step');
 let mode = 'story';
 let step = 0;
 let turning = false;       // is the turn demo playing?
-let demo = 'single';       // and in the story, with one disc or twin discs?
+let chosen = null;         // the cooler picked with the buttons in a story step, if any
 
 /** "version:panels view:orbit labels:on" as an object. The words are in data-scene, in index.html. */
 const settings = (text) => Object.fromEntries(text.split(' ').map((pair) => {
@@ -279,14 +267,16 @@ function wanted() {
       focus: view === 'orbit' ? 'wide' : 'hero', seek: null, design: state };
   }
   const { turn, ...rest } = scenes[step];
-  return { version: turn && demo, look: 'real', labels: false, waves: false, pulse: false, speed: 60,
-    eclipse: 'throttled', view: 'close', focus: 'hero', seek: null, design: model.usual, ...rest };
+  return { version: 'twin', look: 'real', labels: false, waves: false, pulse: false, speed: 60,
+    eclipse: 'throttled', view: 'close', focus: 'hero', seek: null, design: model.usual, ...rest,
+    ...(chosen && { version: chosen, focus: chosen === 'panels' ? 'panels' : 'hero' }) };
 }
 
 /** Put one step of the story on screen. */
 function goTo(next) {
   const back = next < step;
   step = Math.min(steps.length - 1, Math.max(0, next));
+  choose(null);
   $('.steps').style.setProperty('--way', back ? -1 : 1);
   steps.forEach((node, i) => { node.classList.toggle('on', i === step); });
   const last = step === steps.length - 1;
@@ -304,6 +294,22 @@ function goTo(next) {
     dot.classList.toggle('seen', i < step);
   });
   $('#heat-caption').hidden = scenes[step].look !== 'heat';
+}
+
+/** Show SpaceX's kind of panel or the discs, from the buttons in a story step. */
+function choose(version) {
+  chosen = version;
+  for (const button of $$('[data-choose]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.choose === (version ?? 'twin')));
+  }
+}
+for (const button of $$('[data-choose]')) {
+  button.addEventListener('click', () => { choose(button.dataset.choose); updateScene(); });
+}
+
+// Drag to compare: the invisible slider moves the edge between the two pictures.
+for (const slider of $$('.vs input')) {
+  slider.addEventListener('input', () => slider.parentElement.style.setProperty('--x', `${slider.value}%`));
 }
 
 function setMode(next) {
@@ -327,7 +333,7 @@ function visit(id, { say = false } = {}) {
   }
   makeRoom();
   updateScene();
-  if (mode === 'story' && scenes[step].turn) playTurn(scenes[step].turn);
+  if (mode === 'story' && scenes[step].turn) setTurning(true);
   return true;
 }
 
@@ -384,7 +390,7 @@ async function startScene() {
   shown = { version: 'twin', view: 'close', eclipse: 'throttled', look: LOOK };   // how it starts
   makeRoom();
   updateScene();
-  if (mode === 'story' && scenes[step].turn) playTurn(scenes[step].turn);
+  if (mode === 'story' && scenes[step].turn) setTurning(true);
   const watch = new ResizeObserver(makeRoom);
   for (const q of ['#view', '.steps', '.brief', '.side', '.deck']) watch.observe($(q));
 }
@@ -421,7 +427,6 @@ function updateScene() {
       radius: model.at('radius_m', design), gap: model.at('gap_m', design), rpm: design.rpm,
       x: model.data.profile.x, temps: model.temps(design),
       filmHubMm: model.at('film_hub_mm', design), filmRimMm: model.at('film_rim_mm', design),
-      singleRadius: model.at('single_radius_m', design),
       panelArea: (model.data.headline.panel_area_m2 * design.power) / model.usual.power,
     });
   }
@@ -450,15 +455,6 @@ function setTurning(on) {
   $('#turn').textContent = on ? 'Stop turning' : 'Turn to ground station';
 }
 
-/** The story's demo, with one disc or two. */
-function playTurn(version) {
-  demo = version;
-  setTurning(false);
-  updateScene();
-  setTurning(true);
-  for (const button of $$('[data-turn]')) button.setAttribute('aria-pressed', String(button.dataset.turn === version));
-}
-for (const button of $$('[data-turn]')) button.addEventListener('click', () => playTurn(button.dataset.turn));
 
 const readout = $('#readout');
 function tick(t) {
@@ -524,7 +520,7 @@ $('#turn').addEventListener('click', () => { setTurning(!turning); updateScene()
 $('#heat').addEventListener('click', () => set({ look: state.look === 'heat' ? 'real' : 'heat' }));
 $('#labels').addEventListener('click', () => set({ labels: !state.labels }));
 
-// Buttons in the text that show something in the control room, like data-show="version:single turn"
+// Buttons in the text that show something in the control room, like data-show="version:twin turn"
 document.addEventListener('click', ({ target }) => {
   const words = target.closest('[data-show]')?.dataset.show.split(' ');
   if (!words) return;

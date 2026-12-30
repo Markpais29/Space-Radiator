@@ -4,11 +4,13 @@
 
 ![Two spinning discs of hot oil on an AI satellite above Earth](docs/img/hero.jpg)
 
-**[Open the interactive page](https://markpais29.github.io/Space-Radiator/)** for the story in seven short questions, then fly the satellite yourself.
+**[Open the interactive page](https://markpais.com/Space-Radiator/)** for the story in seven short questions, then fly the satellite yourself.
 
 ## Why I started this
 
-SpaceX plans to cool its AI satellites with big panels that shine heat out into space. That got me thinking: what other ways are there to get to the same result, and keep the chips cool? I started brainstorming, and this is what came out of it.
+SpaceX plans to cool its AI satellites with big panels that shine heat out into space. That got me thinking: what other ways are there to get to the same result, and keep the chips cool? I started brainstorming, and this is what came out of it. I dreamed it up, then brought it to life with Claude.
+
+By [Mark Pais](https://markpais.com), astrophysics at Michigan State University.
 
 ## Why this matters
 
@@ -20,21 +22,22 @@ That is harder than it sounds. Space is cold, but it is also empty, so there is 
 
 Let hot oil do the shining. Two thin discs, each as wide as a school bus is long, spin in opposite directions. Oil carries the heat onto them, spreads out thinner than a credit card, cools as it shines, gets caught at the rim, and is pumped back for more.
 
-In 1984 David Elliott at NASA's Jet Propulsion Laboratory [sketched a cooler](https://www.osti.gov/servlets/purl/10183849) made from one spinning disc with oil flowing across it. The report never mentions its big problem: a spinning disc acts like a spinning top and makes the satellite very hard to turn. This project solves that, picks an oil that lasts, and fits the idea to today's AI satellites.
+The closest earlier design is a [spinning oil disc](https://www.osti.gov/servlets/purl/10183849) that David Elliott sketched at NASA's Jet Propulsion Laboratory in 1984. This project uses a pair that spin in opposite directions so the satellite stays steady, picks an oil that lasts, and fits it all to today's AI satellites. A search of papers and patents found nobody who had paired two oil discs before.
 
 ## What it achieves, on paper
 
 For one AI satellite making 175 kW of heat, about the same as 115 room heaters:
 
-| | Twin discs (this project) | Flat panels |
+| | Two discs (this project) | Flat panels (SpaceX's way) |
 |---|---|---|
-| Size | two discs, 10.8 m across, 35 rpm | 160 m², both sides glowing |
+| Size | two discs, 10.8 m across, 35 rpm | 160 m² of panel, 30 m tall |
 | Weight | **706 kg**, everything counted (likely 690 to 810) | 960 kg (NASA's stretch goal), 1,440 kg (NASA's minimum target), 2,496 kg (space station class) |
 | Oil lost in 5 years | **0.8 kg** (range 0.05 to 16) | none |
 | Turning the satellite | turns normally | turns normally |
 
-- **It can still turn.** One big disc stores as much spin as 7.4 space-station gyros. Told to turn 30°, that satellite gets 7° in, swings sideways and wobbles. With two discs spinning opposite ways, the satellite follows to within 0.2°. A search of papers and patents found nobody who had paired two oil discs before.
+- **It is compact.** The discs are 11 m across. SpaceX's panel is 30 m tall.
 - **It is lighter.** Discs beat NASA's stretch-goal panels above about 12 kW per satellite, and AI satellites are far bigger than that.
+- **It stays steady.** The two discs spin in opposite directions, so their pushes cancel out. Told to turn 30°, the satellite stays within 0.2° of where it should point.
 - **It keeps its oil.** The old alternative, spraying droplets through open space and catching them, loses 387 kg of oil in 5 years with NASA's best oil and 2,550 kg with the usual one.
 - **The oil lasts.** The usual oil, DC-705, evaporates at 224 kg a year at this temperature, more than all the oil on board. One made for NASA in 1985 (a phenyl-methyl siloxane) cuts that about 2,000 times.
 

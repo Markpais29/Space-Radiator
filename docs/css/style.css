@@ -221,10 +221,23 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border-radius
 :is(.why, .apart, .real) p, .real dd { font-size: clamp(18px, 1.4vw, 20.5px); line-height: 1.55; color: #dbe2f6; }
 :is(.why, .apart, .real) .source { font-size: 14px; color: var(--dim); }
 
+/* Drag to compare: the picture on top is cut off at --x, and an invisible slider covers both */
+.vs { position: relative; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; background: #060a18; --x: 50%; }
+.vs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vs img + img { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.vs span { position: absolute; top: 14px; left: 14px; padding: 7px 14px; border-radius: 30px; background: rgb(6 10 24 / .72); font-size: 15px; font-weight: 700; pointer-events: none; }
+.vs span + span { left: auto; right: 14px; background: #e76624; }
+.vs i { position: absolute; inset-block: 0; left: var(--x); width: 3px; margin-left: -1.5px; background: #fff; pointer-events: none; }
+.vs i::after { content: "\2194"; position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #0a1024; font: 700 22px/1 system-ui; box-shadow: 0 2px 14px rgb(0 0 0 / .4); }
+.vs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.vs:focus-within { outline: 3px solid var(--glow); outline-offset: 3px; }
+.feat .steady svg { width: auto; height: 186px; }
+
 .start { padding-block: clamp(56px, 9svh, 104px) 0; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 56px; align-items: start; }
 .start blockquote { margin: 0; padding-left: 28px; border-left: 3px solid var(--hot); }
 .start blockquote p { max-width: 34em; margin: 0; font-size: clamp(20px, 1.9vw, 28px); line-height: 1.45; text-wrap: pretty; }
 .start blockquote p + p { margin-top: 18px; }
+.start blockquote .by { font-size: 16px; color: var(--dim); }
 
 .why { padding-block: clamp(56px, 9svh, 104px) clamp(40px, 6svh, 72px); }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 56px; margin-top: 40px; }
@@ -246,8 +259,8 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border-radius
 .apart { padding-block: clamp(56px, 9svh, 104px); max-width: none; padding-inline: max(var(--pad), calc((100% - var(--page)) / 2)); background: linear-gradient(180deg, #0d1531, #0b1229); }
 .apart .intro { max-width: 44em; }
 .apart .intro p { margin-top: 14px; font-size: clamp(19px, 1.6vw, 23px); }
-.feats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 72px 28px; margin-top: 52px; }
-.feat { grid-column: span 2; }
+.feats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 72px 36px; margin-top: 52px; }
+.feat { grid-column: span 3; }
 .feat h3 { font-size: clamp(27px, 2.5vw, 36px); line-height: 1.1; letter-spacing: -0.015em; margin-bottom: 12px; }
 .feat.wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 72px; }
 .feat.wide h3 { font-size: clamp(33px, 3.9vw, 56px); letter-spacing: -0.022em; margin-bottom: 16px; }
@@ -272,13 +285,6 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border-radius
 .apart .oil p { font-size: 17px; margin-top: 12px; color: #cdd4ea; }
 .apart .oil .scale { grid-column: 1 / -1; font-size: 14px; color: var(--dim); margin-top: 4px; }
 
-.wheels { gap: 18px; }
-.pic.wheels svg { width: 100%; max-width: 500px; }
-.apart .wheels p { display: grid; gap: 8px; font-size: 17px; color: #cdd4ea; }
-.wheels .ours b { font: 800 27px/48px var(--display); color: var(--hot); }
-.wheel { fill: rgb(51 140 237 / .16); stroke: #338ced; stroke-width: 3; }
-.spoke { stroke: #338ced; stroke-width: 2; }
-.hub { fill: #338ced; }
 
 .feat:not(.wide) .dots-picture { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
 .apart .dots-picture p { font-size: 17px; margin-top: 10px; color: #cdd4ea; }

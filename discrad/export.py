@@ -13,16 +13,14 @@ from pathlib import Path
 import numpy as np
 
 from .constants import YEAR
-from .design import POWER, RPM, T_IN, T_OUT, single, twin
-from .disc import GAP_RATIO, HUB_RADIUS, design_disc
+from .design import POWER, RPM, T_IN, T_OUT, twin
+from .disc import GAP_RATIO, HUB_RADIUS
 from .fluids import FLUIDS
 from .loss import comparison
 from .mass import SHADOW_OIL, Parts, disc_system, monte_carlo, sweep, tables
 from .orbit import shadow_options, simulate
-from .radiation import AI1, COATINGS, panel_temperature
-from .spin import (CMG_MOMENTUM, Satellite, body_inertia, gyro_torque, hub_stress,
-                   simulate_turn)
-from .structure import build_rotor
+from .radiation import AI1, AI1_HEIGHT, COATINGS, panel_temperature
+from .spin import Satellite, body_inertia, gyro_torque, hub_stress, simulate_turn
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "model.json"
 
@@ -50,8 +48,7 @@ def slider_grid():
     """Every combination the sliders can reach: coating x fluid x power x spin rate."""
     P, S = np.meshgrid(POWERS, SPINS, indexing="ij")
     names = ("radius_m", "gap_m", "system_kg", "oil_kg", "evaporation_kg_yr", "pump_w",
-             "film_kg", "film_hub_mm", "film_rim_mm", "rim_speed_ms", "momentum_nms",
-             "single_radius_m", "single_momentum_nms")
+             "film_kg", "film_hub_mm", "film_rim_mm", "rim_speed_ms", "momentum_nms")
     grid = {n: [] for n in names}
     share = np.linspace(0, 1, SAMPLES)
     temps = []
@@ -59,11 +56,9 @@ def slider_grid():
         for f in FLUID_KEYS:
             whole = disc_system(P, FLUIDS[f], COATINGS[c], rpm=S, pairs=1, gap_ratio=GAP_RATIO)
             d, r = whole.disc, whole.rotor
-            d1 = design_disc(FLUIDS[f], P, T_IN, T_OUT, S, coat=COATINGS[c], gap_ratio=1e6)
-            r1 = build_rotor(d1)
             values = (d.radius, d.gap, whole.total, 2 * r.oil_mass, 2 * d.evaporation * YEAR,
                       whole.pump_power, 2 * r.film, d.h[0] * 1e3, d.h[-1] * 1e3, d.rim_speed,
-                      r.momentum, d1.radius, r1.momentum)
+                      r.momentum)
             for n, v in zip(names, values):
                 grid[n].append(v)
             x = (d.r - d.r[0]) / (d.r[-1] - d.r[0])
@@ -74,30 +69,23 @@ def slider_grid():
 
 
 def turn_block():
-    (d, r), (d1, r1), sat = twin(), single(), Satellite()
+    """The satellite told to turn 30 degrees, with a 1% spin mismatch it doesn't know about."""
+    (d, r), sat = twin(), Satellite()
     z = d.gap / 2
-    two = simulate_turn(body_inertia(sat, [(d, r, z), (d, r, -z)]), 0.01 * r.momentum, 0.0)
-    J = body_inertia(sat, [(d1, r1, z)])
-    one = simulate_turn(J, r1.momentum, r1.momentum)
-    full = int(np.argmax(one.stored > 0.999 * CMG_MOMENTUM))
-    block = {"t_s": two.t, "asked_deg": np.degrees(two.asked)}
-    for key, run in (("twin", two), ("single", one)):
-        block[key] = {"q": np.round(run.attitude, 5), "error_deg": np.degrees(run.error)}
-    facts = {"twin_worst_error_deg": block["twin"]["error_deg"].max(),
-             "single_stuck_at_deg": np.degrees(one.asked[full]),
-             "single_stuck_after_s": one.t[full],
-             "single_final_error_deg": np.degrees(one.error[-1]),
-             "wobble_period_s": 2 * np.pi * np.sqrt(J[0] * J[1]) / r1.momentum}
-    return block, facts
+    run = simulate_turn(body_inertia(sat, [(d, r, z), (d, r, -z)]), 0.01 * r.momentum, 0.0)
+    error = np.degrees(run.error)
+    return {"t_s": run.t, "asked_deg": np.degrees(run.asked),
+            "twin": {"q": np.round(run.attitude, 5), "error_deg": error}}, {
+        "twin_worst_error_deg": error.max()}
 
 
 def headline():
-    (d, r), (d1, r1) = twin(), single()
+    d, r = twin()
     whole = disc_system(POWER, rpm=RPM, pairs=1, gap_ratio=GAP_RATIO)
     likely = np.percentile(monte_carlo(whole, samples=2000), (10, 50, 90)) * POWER / 1e3
     half = np.radians(0.5)
     return {
-        "power_kw": POWER / 1e3, "panel_area_m2": AI1[1],
+        "power_kw": POWER / 1e3, "panel_area_m2": AI1[1], "panel_tall_m": AI1_HEIGHT,
         "panel_temp_k": panel_temperature(*AI1), "t_in_k": T_IN, "t_out_k": T_OUT, "rpm": RPM,
         "fluid": "meph", "coating": "paint", "disc_diameter_m": 2 * d.radius,
         "disc_area_m2": d.area, "hub_radius_m": HUB_RADIUS, "gap_m": d.gap, "film_hub_mm": d.h[0] * 1e3,
@@ -107,9 +95,6 @@ def headline():
         "likely_kg": dict(zip(("low", "middle", "high"), likely)),
         "system_kg_per_kw": whole.per_kw, "bare_kg": whole.bare, "evaporation_kg_yr": 2 * d.evaporation * YEAR,
         "hub_stress_mpa": hub_stress(d, r) / 1e6, "momentum_nms": r.momentum,
-        "single_diameter_m": 2 * d1.radius, "single_momentum_nms": r1.momentum,
-        "single_iss_gyros": r1.momentum / CMG_MOMENTUM,
-        "single_torque_nm": gyro_torque(r1.momentum, half),
         "axle_twist_nm": gyro_torque(r.momentum, half)}
 
 

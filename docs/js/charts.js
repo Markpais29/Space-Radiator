@@ -861,21 +861,15 @@ export function spinChart(figure, model) {
   });
 }
 
-// ------------------------------------------------------------------ 7. turning, one disc or two
+// ------------------------------------------------------------------ 7. turning
 
 export function turnChart(figure, model) {
-  const { t_s: t, asked_deg: asked, twin, single } = model.data.turn;
-  const h = model.data.headline;
-  const reached = (run) => run.q.map(([w, x]) => (2 * Math.atan2(x, w) * 180) / Math.PI);
-  const two = reached(twin);
-  const one = reached(single);
+  const { t_s: t, asked_deg: asked, twin } = model.data.turn;
+  const reached = twin.q.map(([w, x]) => (2 * Math.atan2(x, w) * 180) / Math.PI);
+  const worst = digits(model.data.headline.twin_worst_error_deg, 1);
   return frame(figure, {
-    title: () => `Two discs follow the turn. One disc gets stuck at ${digits(h.single_stuck_at_deg)}°`,
-    sub: () => `Both satellites are told to turn ${digits(Math.max(...asked))}° with the same steering, one space-station gyro.`,
-    legend: () => [
-      { color: COLOR.discs, name: 'Twin discs' },
-      { color: COLOR.quiet, name: 'One big disc' },
-    ],
+    title: () => `Told to turn ${digits(Math.max(...asked))}°, it stays within ${worst}°`,
+    sub: () => 'The satellite turns to face the ground, steered by one gyro like the space station’s.',
     draw(plot, _state, tip, name) {
       const top = Math.ceil((Math.max(...asked) + 2) / 5) * 5;
       linePlot(plot, tip, {
@@ -883,26 +877,20 @@ export function turnChart(figure, model) {
         x: { domain: [0, t[t.length - 1]], ticks: ticks(0, t[t.length - 1], 6), format: (v) => `${v} s`, label: 'Time since the turn began' },
         panels: [{
           height: 210,
-          y: { domain: [-5, top], ticks: ticks(0, top, 4), format: (v) => `${v}°`, label: 'Angle reached' },
-          lines: [
-            { x: t, y: one, color: COLOR.quiet, name: 'One disc', short: 'One', end: true },
-            { x: t, y: two, color: COLOR.discs, name: 'Twin discs', short: 'Twin', end: true }],
-          marks: [{ x: h.single_stuck_after_s, y: one[nearest(t, h.single_stuck_after_s)], color: COLOR.quiet,
-            text: 'One disc: steering gyro is full', short: 'Steering gyro full', clear: 48 }],
+          y: { domain: [0, top], ticks: ticks(0, top, 4), format: (v) => `${v}°`, label: 'Angle reached' },
+          lines: [{ x: t, y: reached, color: COLOR.discs, name: 'Twin discs', short: 'Twin', end: true }],
         }],
         hover: {
           xs: t, start: 0,
           read: (i) => ({ title: `After ${t[i]} s`, rows: [
             { name: 'asked for', value: `${digits(asked[i], 1)}°` },
-            { color: COLOR.discs, name: 'twin discs, off target', value: `${digits(twin.error_deg[i], 2)}°` },
-            { color: COLOR.quiet, name: 'one disc, off target', value: `${digits(single.error_deg[i], 1)}°` }] }),
+            { color: COLOR.discs, name: 'off target', value: `${digits(twin.error_deg[i], 2)}°` }] }),
         },
       });
     },
     table: () => ({
-      head: ['Seconds', 'Asked, °', 'Twin discs off by, °', 'One disc off by, °'],
-      rows: t.map((v, i) => [String(v), digits(asked[i], 1), digits(twin.error_deg[i], 2), digits(single.error_deg[i], 1)])
-        .filter((_, i) => i % 20 === 0),
+      head: ['Seconds', 'Asked, °', 'Off by, °'],
+      rows: t.map((v, i) => [String(v), digits(asked[i], 1), digits(twin.error_deg[i], 2)]).filter((_, i) => i % 20 === 0),
     }),
   });
 }
@@ -940,24 +928,6 @@ const PICTURES = {
       s('path', { d: `M${x + w / 2} ${y - 46}v30m-6 -7l6 7l6 -7`, class: 'pointer' }),
       s('rect', { x: x + 1.5, y: y + h - 1.5 - oil, width: w - 3, height: oil, fill: COLOR.discs }),
       s('path', { d: `M${x} ${y}v${h}h${w}v${-h}M${x + w} ${y + 4}h6v6h-6`, class: 'can' })];
-  },
-
-  /** One wheel for each space-station gyro. The last one may be only part of a wheel. */
-  wheels(model) {
-    const n = model.data.headline.single_iss_gyros;
-    const wheels = Array.from({ length: Math.ceil(n) }, (_, i) => {
-      const x = 24 + i * 52;
-      const hidden = 100 * (1 - Math.min(1, n - i));
-      const spokes = [0, 60, 120].map((a) => {
-        const [dx, dy] = [19 * Math.cos((a * Math.PI) / 180), 19 * Math.sin((a * Math.PI) / 180)];
-        return `M${x - dx} ${24 - dy}L${x + dx} ${24 + dy}`;
-      });
-      return s('g', { style: `clip-path: inset(0 ${hidden}% 0 0)` },
-        s('circle', { cx: x, cy: 24, r: 20, class: 'wheel' }),
-        s('path', { d: spokes.join(''), class: 'spoke' }),
-        s('circle', { cx: x, cy: 24, r: 5, class: 'hub' }));
-    });
-    return [wheels.length * 52, 48, ...wheels];
   },
 
   /** How many times faster the usual oil evaporates, in dots, to the nearest hundred. */
