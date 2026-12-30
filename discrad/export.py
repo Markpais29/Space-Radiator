@@ -85,7 +85,7 @@ def headline():
     likely = np.percentile(monte_carlo(whole, samples=2000), (10, 50, 90)) * POWER / 1e3
     half = np.radians(0.5)
     return {
-        "power_kw": POWER / 1e3, "panel_area_m2": AI1[1], "panel_tall_m": AI1_HEIGHT,
+        "power_kw": POWER / 1e3, "panel_area_m2": AI1[1], "satellite_tall_m": AI1_HEIGHT,
         "panel_temp_k": panel_temperature(*AI1), "t_in_k": T_IN, "t_out_k": T_OUT, "rpm": RPM,
         "fluid": "meph", "coating": "paint", "disc_diameter_m": 2 * d.radius,
         "disc_area_m2": d.area, "hub_radius_m": HUB_RADIUS, "gap_m": d.gap, "film_hub_mm": d.h[0] * 1e3,

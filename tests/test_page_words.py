@@ -36,9 +36,9 @@ CLAIMS = {
     "under a cup a year": LOSS["discs_meph"]["kg_yr"] < CUP,
     "usual oil would all evaporate within a year":
         LOSS["discs_dc705"]["parts"][0]["kg_yr"] > oil_on_board_dc705(),
-    "The discs are 11 m across. SpaceX’s panel is 30 m tall.":
-        round(HEAD["disc_diameter_m"]) == 11 and HEAD["panel_tall_m"] == 30,
-    "A third as long as SpaceX’s panel": 0.30 < HEAD["disc_diameter_m"] / HEAD["panel_tall_m"] < 0.37,
+    "The discs are 11 m across. SpaceX’s satellite is 30 m tall.":
+        round(HEAD["disc_diameter_m"]) == 11 and HEAD["satellite_tall_m"] == 30,
+    "A third as tall as SpaceX’s satellite": 0.30 < HEAD["disc_diameter_m"] / HEAD["satellite_tall_m"] < 0.37,
     "their pushes cancel out": HEAD["twin_worst_error_deg"] < 0.5,
     "hundreds of tiny holes":
         200 < 2 * HEAD["disc_area_m2"] * meteoroid_count(GRAIN) * YEAR < 1000,

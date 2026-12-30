@@ -29,7 +29,7 @@ const HORIZON = -Math.sqrt(1 - (EARTH_KM / (EARTH_KM + ALTITUDE_KM)) ** 2);  // 
 const FREEZING = 273.15;    // kelvin
 
 // Size everything is built at, in metres. setDesign() scales from here.
-const BUILT = { radius: 5.41, hub: 0.30, brace: 0.5, wingRoot: 7.5, wing: 30, chord: 8, panel: 30, panelArea: 160 };
+const BUILT = { radius: 5.41, hub: 0.30, brace: 0.5, wingRoot: 7.5, wing: 30, chord: 8, panel: 27, panelArea: 160 };
 const SPOKES = 8;
 const TEMPS = 9;            // film temperatures handed to the shader, hub to rim
 
@@ -702,8 +702,8 @@ function buildTruss(length) {     // the boom from the bus out to a wing root, a
   return k.build();
 }
 
-// Today's way: ten hinged white panels, 30 m by 5.3 m in all, edge-on to the Sun and hanging
-// away from it.
+// Today's way: ten hinged white panels, 27 m by 5.9 m in all, edge-on to the Sun and hanging
+// away from it. With the computers, SpaceX's satellite stands 30 m tall.
 function buildPanels() {
   const { panel: length, panelArea } = BUILT, width = panelArea / length, k = new Kit(), group = new Group();
   for (const flip of [false, true]) {

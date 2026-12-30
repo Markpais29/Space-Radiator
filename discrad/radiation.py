@@ -12,7 +12,7 @@ ALPHA_SOLAR = 0.30  # aged white, IR-black coating (Z-93 class)
 
 # SpaceX's published AI1 figures: average compute (W), deployable radiator (m2, one side)
 AI1 = (175e3, 160.0)
-AI1_HEIGHT = 30.0   # m, how tall the radiator stands once it has unfolded
+AI1_HEIGHT = 30.0   # m, how tall the whole satellite stands once its radiator has unfolded
 
 _DATA = Path(__file__).parent / "data" / "dc705_extinction.csv"
 OIL_INDEX = 1.58    # refractive index of DC-705

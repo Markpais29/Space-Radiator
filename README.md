@@ -30,12 +30,12 @@ For one AI satellite making 175 kW of heat, about the same as 115 room heaters:
 
 | | Two discs (this project) | Flat panels (SpaceX's way) |
 |---|---|---|
-| Size | two discs, 10.8 m across, 35 rpm | 160 m² of panel, 30 m tall |
+| Size | two discs, 10.8 m across, 35 rpm | 160 m² of panel, on a satellite 30 m tall |
 | Weight | **706 kg**, everything counted (likely 690 to 810) | 960 kg (NASA's stretch goal), 1,440 kg (NASA's minimum target), 2,496 kg (space station class) |
 | Oil lost in 5 years | **0.8 kg** (range 0.05 to 16) | none |
 | Turning the satellite | turns normally | turns normally |
 
-- **It is compact.** The discs are 11 m across. SpaceX's panel is 30 m tall.
+- **It is compact.** The discs are 11 m across. SpaceX's satellite is 30 m tall once its panel unfolds.
 - **It is lighter.** Discs beat NASA's stretch-goal panels above about 12 kW per satellite, and AI satellites are far bigger than that.
 - **It stays steady.** The two discs spin in opposite directions, so their pushes cancel out. Told to turn 30°, the satellite stays within 0.2° of where it should point.
 - **It keeps its oil.** The old alternative, spraying droplets through open space and catching them, loses 387 kg of oil in 5 years with NASA's best oil and 2,550 kg with the usual one.
