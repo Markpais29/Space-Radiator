@@ -3,36 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spinning-disc space radiator</title>
-<meta name="claude:search" content="An interactive model of a radiator for AI satellites: two discs of hot oil that spin opposite ways and glow their heat into space. Turn a 3D satellite around, swap in one disc or flat panels, change power, spin rate, oil and coating, and watch size, weight and oil loss update. It looks like a dark mission control room: the satellite over Earth, with instrument panels and orange, blue and green charts around it.">
-<meta name="description" content="Can two spinning discs of hot oil cool an AI satellite? An open model with a live 3D view: how light it is, how much oil it loses, and what still needs a real test.">
+<title>Keeping AI cool in space</title>
+<meta name="claude:search" content="An explainer and 3D model of a new way to cool AI satellites: two discs of hot oil that spin opposite ways and glow their heat into space. Seven short questions tell the story, one at a time, beside a satellite over Earth. Then a control room of sliders and charts lets a person fly it, change the design and see its size, weight and oil loss. Below are why it matters, what sets it apart, a comparison and how it works. Dark navy and orange.">
+<meta name="description" content="AI satellites make as much heat as a hundred room heaters, and space has no air to carry it away. Here is a lighter way to cool them: two spinning discs of hot oil.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Keeping AI cool in space">
+<meta property="og:description" content="AI satellites make as much heat as a hundred room heaters, and space has no air to carry it away. Here is a lighter way to cool them: two spinning discs of hot oil.">
+<meta property="og:url" content="https://markpais29.github.io/space-radiator/">
+<meta property="og:image" content="https://markpais29.github.io/space-radiator/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a1024">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1024'/%3E%3Cellipse cx='11' cy='16' rx='5' ry='11' fill='%23ff8a3d'/%3E%3Cellipse cx='22' cy='16' rx='5' ry='11' fill='%23ffc27a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/main.js"></script>
+<noscript><style>.step { visibility: visible; opacity: 1; position: static; } .steps { display: block; } .step + .step { margin-top: 40px; } .pager, .modes { display: none; }</style></noscript>
 </head>
 <body id="top">
-<a class="skip" href="#answers">Skip the 3D view</a>
+<a class="skip" href="#why">Skip to the text</a>
 
 <main>
-<section class="stage" aria-label="The satellite and its controls">
+<section class="stage" id="stage" data-mode="story" aria-label="The satellite">
   <div class="view" id="view"></div>
 
   <header class="top">
-    <p class="mark">Spinning-disc space radiator</p>
-    <h1>Two spinning discs of hot oil that cool an AI satellite</h1>
+    <div class="title">
+      <h1>Keeping AI cool in space</h1>
+      <p class="mark">Spinning-disc space radiator</p>
+    </div>
+    <div class="modes" role="group" aria-label="Two ways to look around">
+      <a id="to-story" href="#step-1" aria-current="true">Story</a>
+      <a id="to-room" href="#control-room">Control room</a>
+    </div>
     <nav aria-label="Sections">
-      <a href="#leaks">Oil loss</a>
-      <a href="#weight">Weight</a>
-      <a href="#turning">Turning</a>
-      <a href="#open">Open questions</a>
+      <a href="#why">Why it matters</a>
+      <a href="#apart">What sets this apart</a>
+      <a href="#how">How it works</a>
       <a href="https://github.com/markpais29/space-radiator">GitHub</a>
     </nav>
   </header>
 
+  <!-- ============ THE STORY. One question at a time. data-scene says what the 3D view does. ============ -->
+  <div class="story" data-design="default">
+    <div class="steps">
+      <article class="step on" id="step-1" data-scene="version:panels view:orbit focus:wide seek:0.05 speed:8">
+        <h2>Why put AI in space?</h2>
+        <p>AI lives in buildings packed with computers, and they use a huge amount of electricity. In the right orbit, the Sun almost never sets, so there is always power. SpaceX already has permission to launch up to a million AI satellites.</p>
+        <p class="source">Sources: <a href="https://www.iea.org/reports/energy-and-ai/energy-demand-from-ai">IEA</a> and <a href="https://satellitetoday.com/connectivity/2026/11/25/fcc-approves-spacexs-1-million-satellite-orbital-data-center-constellation">FCC, November 2026</a></p>
+      </article>
+
+      <article class="step" id="step-2" data-scene="version:panels focus:computers pulse:on labels:on">
+        <h2>Isn’t space already cold?</h2>
+        <p>It is, but it’s also empty. On Earth, a fan blows heat away. In space there is no air to blow, so heat stays trapped, the way a thermos keeps coffee hot. And one AI satellite makes as much heat as more than 100 room heaters.</p>
+      </article>
+
+      <article class="step" id="step-3" data-scene="version:panels look:heat focus:panels waves:on">
+        <h2>So how does the heat get out?</h2>
+        <p>It has to shine out. A stove burner glows red when it’s very hot. Things that are only warm glow too, in a colour our eyes can’t see. So satellites use big panels to shine their heat away. SpaceX’s needs panels as big as a volleyball court.</p>
+      </article>
+
+      <article class="step" id="step-4" data-scene="version:twin focus:film labels:on">
+        <h2>Is there another way?</h2>
+        <p>That question started this project. Here is one answer: let hot oil do the shining. Two thin discs, each as wide as a school bus is long, spin like records. The oil spreads across them, thinner than a credit card at the edge. The rim catches it and sends it back for more.</p>
+      </article>
+
+      <article class="step" id="step-5" data-scene="turn:single">
+        <h2>Why two discs?</h2>
+        <p>A spinning disc acts like a spinning top. Try to tilt it and it pushes back. With one disc, the satellite can’t turn to face the ground. Add a second disc spinning the other way, and the two pushes cancel out.</p>
+        <p class="choices needs-3d">
+          <button type="button" data-turn="single" aria-pressed="true">Try it with one disc</button>
+          <button type="button" data-turn="twin" aria-pressed="false">Try it with two</button>
+        </p>
+      </article>
+
+      <article class="step" id="step-6" data-scene="version:twin focus:hero">
+        <h2>What makes it better?</h2>
+        <p class="stat"><b>Lighter.</b> About a fifth less than NASA’s toughest target for panels.</p>
+        <p class="stat"><b>Keeps its oil.</b> It probably loses less than a cup a year.</p>
+        <p class="stat"><b>Still turns.</b> One big disc gets stuck. Two don’t.</p>
+      </article>
+
+      <article class="step" id="step-7" data-scene="version:twin view:orbit focus:wide seek:0.27">
+        <h2>Does it really work?</h2>
+        <p>On a computer, yes. Nobody has built one yet. The oil data comes from NASA’s lab tests, but the disc itself has never been tested. The next step is a small one, in a tank with the air pumped out.</p>
+      </article>
+    </div>
+
+    <nav class="pager" aria-label="Story steps">
+      <a class="big ghost" id="back" href="#step-1">Back</a>
+      <a class="big" id="next" href="#step-2">Next</a>
+      <a class="big" id="fly" href="#control-room">Fly it yourself</a>
+      <p class="where"><span class="dots" id="dots"></span> <span id="count">1 of 7</span></p>
+      <a class="quiet" id="leave" href="#control-room">Skip to the controls</a>
+      <a class="big ghost" id="apart-link" href="#apart">What sets this apart</a>
+    </nav>
+    <p class="sr" id="announce" aria-live="polite"></p>
+  </div>
+  <p class="caption" id="heat-caption" hidden>Seen through a heat camera</p>
+
+  <!-- ============ THE CONTROL ROOM ============ -->
   <div class="brief">
     <p>Oil carries the computers’ heat onto two spinning discs, glows it into space, and is caught at the rim.</p>
-    <p class="aside needs-3d" id="aside"></p>
+    <p class="aside needs-3d" data-look="real">The orange glow is drawn in so you can see it, since real infrared is invisible. The spin is slowed down.</p>
+    <p class="aside needs-3d" data-look="heat" hidden>Heat vision: the colours show temperature. The spin is slowed down.</p>
     <p class="aside fallback">The 3D view needs WebGL, which isn’t available here. The numbers and charts still work.</p>
   </div>
 
@@ -60,7 +132,7 @@
     <dl class="panel live" id="live"></dl>
   </div>
 
-  <div class="panel deck needs-3d" role="group" aria-label="Change the 3D view">
+  <div class="panel deck needs-3d" id="control-room" role="group" aria-label="Change the 3D view">
     <fieldset class="pills">
       <legend class="sr">Which satellite</legend>
       <label><input type="radio" name="version" value="twin" checked><span>Twin discs</span></label>
@@ -91,29 +163,158 @@
   </div>
 </section>
 
-<section class="answers" id="answers" aria-label="The short answer">
-  <p class="lead">Space has no air to carry heat away, so it can only leave as infrared light. A satellite full of AI chips needs a big warm surface to shine from. SpaceX plans flat panels. This design spreads hot oil across two spinning discs instead.</p>
-  <div>
-    <h2>How light?</h2>
-    <p class="big" data-n="weight"></p>
-    <p>to cool <span data-n="power"></span> of computing. That is <span data-n="vs_goal"></span> the lightest panels NASA is aiming for, and <span data-n="vs_station"></span> the kind on the space station. <span data-n="split_long"></span></p>
+<section class="start" id="start">
+  <h2>Why I started this</h2>
+  <blockquote>
+    <p>I was looking at how SpaceX plans to use big panels to shine the heat from its AI satellites out into space. It got me thinking. What other ways are there to get to the same result, and keep the chips cool?</p>
+    <p>So I started brainstorming. This is what came out of it.</p>
+  </blockquote>
+</section>
+
+<section class="why" id="why" data-design="default">
+  <h2>Why it matters</h2>
+  <div class="facts">
+    <div>
+      <div class="sign grow" aria-hidden="true"><i>2024</i><i>2030</i></div>
+      <h3>Twice the electricity.</h3>
+      <p>What data centres are expected to use in 2030, compared with 2024. That is about as much as all of Japan uses.</p>
+      <p class="source">Source: <a href="https://www.iea.org/reports/energy-and-ai/energy-demand-from-ai">IEA</a></p>
+    </div>
+    <div>
+      <div class="sign" aria-hidden="true"><svg data-draw="swarm"></svg></div>
+      <h3>1 million satellites.</h3>
+      <p>The most AI satellites the US has cleared SpaceX to launch. Every one has to get rid of its heat.</p>
+      <p class="source">Source: <a href="https://satellitetoday.com/connectivity/2026/11/25/fcc-approves-spacexs-1-million-satellite-orbital-data-center-constellation">FCC, November 2026</a></p>
+    </div>
+    <div>
+      <div class="sign kilo" aria-hidden="true"><i>1 kg</i></div>
+      <h3>Thousands of dollars.</h3>
+      <p>The price of launching a single kilogram. A lighter cooler leaves room for more computers.</p>
+      <p class="source">Source: <a href="https://newspaceeconomy.ca/2026/02/27/spacex-rideshare-pricing-as-of-february-2026-what-it-costs-whats-included-and-how-buyers-budget-a-mission/">SpaceX shared rides, 2026</a></p>
+    </div>
   </div>
-  <div>
-    <h2>How leak-proof?</h2>
-    <p class="big"><span data-n="evaporation"></span> a year</p>
-    <p>of oil evaporates, out of <span data-n="oil"></span> on board. A classic droplet radiator would lose about <span data-n="droplet_loss"></span>.</p>
+  <p class="sum">These discs could save about <b data-n="kg_saved"></b> on every satellite, next to panels that meet NASA’s toughest target. SpaceX hasn’t said what its own panels weigh, and they may be lighter.</p>
+</section>
+
+<section class="apart" id="apart" data-design="default">
+  <div class="intro">
+    <h2>What sets this apart</h2>
+    <p>In 1984, an engineer at NASA’s Jet Propulsion Laboratory sketched a cooler made from one spinning disc with oil flowing across it. The report never mentions its big problem: a spinning disc makes a satellite very hard to turn. This project solves that, picks an oil that lasts, and fits the idea to today’s AI satellites.</p>
   </div>
-  <div>
-    <h2>Can it still turn?</h2>
-    <p class="big">Yes</p>
-    <p>The two discs cancel each other’s spin. Told to turn <span data-n="asked"></span>, the pair stays within <span data-n="twin_error"></span>. One big disc gets stuck at <span data-n="stuck_at"></span>.</p>
+
+  <div class="feats">
+    <article class="feat wide">
+      <div>
+        <h3>The satellite can still turn.</h3>
+        <p>A second disc, spinning the other way, cancels the push of the first. A search of papers and patents found nobody who had paired two oil discs before.</p>
+      </div>
+      <div class="pic wheels" aria-hidden="true">
+        <p><span>One big disc fights like <b data-n="gyros"></b> of the wheels that steer the space station</span><svg data-draw="wheels"></svg></p>
+        <p class="ours"><span>Two discs</span><b>They cancel out</b></p>
+      </div>
+    </article>
+
+    <article class="feat wide">
+      <div>
+        <h3>It’s lighter.</h3>
+        <p>About <b data-n="weight"></b> (<span data-n="weight_lb"></span>) to cool one AI satellite, and probably no more than <span data-n="likely_high"></span>. Panels that meet NASA’s toughest target would weigh <span data-n="goal_kg"></span>.</p>
+      </div>
+      <div class="pic bars" aria-hidden="true">
+        <p class="ours"><span>These discs</span><i></i><b data-n="weight"></b></p>
+        <p><span>NASA’s toughest target</span><i></i><b data-n="goal_kg"></b></p>
+        <p><span>The space station’s kind</span><i></i><b data-n="station_kg"></b></p>
+      </div>
+    </article>
+
+    <article class="feat wide">
+      <div>
+        <h3>It hardly loses any oil.</h3>
+        <p><b>Probably under a cup a year.</b> Another idea NASA studied was to spray oil droplets across open space and catch them. With the same oil, that would lose about <span data-n="droplet_loss"></span> a year.</p>
+      </div>
+      <div class="pic oil" aria-hidden="true">
+        <div><svg data-draw="drums"></svg><p>Spraying, one year</p></div>
+        <div class="ours"><svg data-draw="cup"></svg><p>These discs, one year</p></div>
+        <p class="scale">Drawn to the same scale. The box is an oil drum.</p>
+      </div>
+    </article>
+
+    <article class="feat">
+      <div class="pic dots-picture" aria-hidden="true">
+        <div><svg data-draw="dots"></svg><p>The usual oil</p></div>
+        <div class="ours"><svg data-draw="dot"></svg><p>This oil</p></div>
+      </div>
+      <h3>The oil lasts.</h3>
+      <p>The usual oil would all evaporate within a year. An oil made for NASA in 1985 barely evaporates at all.</p>
+    </article>
+
+    <article class="feat">
+      <ol class="pic timeline">
+        <li><b>1984</b> A spinning oil disc, at NASA’s JPL</li>
+        <li><b>1985</b> An oil that lasts, made for NASA</li>
+        <li><b>1992</b> A spinning rim that catches liquid</li>
+        <li class="ours"><b>2026</b> All together, with two discs, for AI</li>
+      </ol>
+      <h3>It finishes old ideas.</h3>
+      <p>The pieces sat in old reports and patents. This project joins them up and works out whether the result holds together.</p>
+    </article>
+
+    <article class="feat">
+      <div class="pic" aria-hidden="true"><svg data-draw="ticks" data-count="89"></svg></div>
+      <h3>It’s checked where it can be.</h3>
+      <p>More than 80 automatic checks compare it with NASA measurements and separate calculations. Some numbers are still estimates, and the notes below say which.</p>
+    </article>
   </div>
+
+  <h3 class="versus-title" id="versus">Three ways to cool an AI satellite</h3>
+  <table class="versus" role="table" aria-labelledby="versus">
+    <thead role="rowgroup">
+      <tr role="row"><td role="cell"></td><th scope="col" role="columnheader">Weight</th><th scope="col" role="columnheader">Oil lost in 5 years</th><th scope="col" role="columnheader">Can it cool while turning?</th><th scope="col" role="columnheader">Built yet?</th></tr>
+    </thead>
+    <tbody role="rowgroup">
+      <tr role="row">
+        <th scope="row" role="rowheader">Flat panels <span>today</span></th>
+        <td role="cell" data-label="Weight"><span data-n="panel_weight"></span></td>
+        <td role="cell" data-label="Oil lost in 5 years">None</td>
+        <td role="cell" data-label="Can it cool while turning?" class="yes">Yes</td>
+        <td role="cell" data-label="Built yet?" class="yes">Yes, the heavier kind flies today</td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader">Spray cooler <span>1980s idea</span></th>
+        <td role="cell" data-label="Weight">about <span data-n="droplet_weight"></span> with five years of oil, on paper</td>
+        <td role="cell" data-label="Oil lost in 5 years"><span data-n="droplet_5yr"></span></td>
+        <td role="cell" data-label="Can it cool while turning?" class="no">Only in slow turns</td>
+        <td role="cell" data-label="Built yet?" class="no">Only small tests</td>
+      </tr>
+      <tr role="row" class="ours">
+        <th scope="row" role="rowheader">Spinning discs <span>this project</span></th>
+        <td role="cell" data-label="Weight"><span data-n="weight"></span></td>
+        <td role="cell" data-label="Oil lost in 5 years"><span data-n="discs_5yr"></span></td>
+        <td role="cell" data-label="Can it cool while turning?" class="yes">Yes</td>
+        <td role="cell" data-label="Built yet?" class="no">Not yet, computer model only</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="honest">SpaceX hasn’t said what its own panels weigh, so this doesn’t show the discs beat SpaceX. A moving belt soaked in oil, one more 1980s idea, could be lighter still, at about <span data-n="belt_weight"></span> on paper.</p>
+</section>
+
+<section class="real" id="real">
+  <h2>How do you know it would work?</h2>
+  <dl>
+    <div class="done"><dt>What’s solid</dt><dd>How oil spreads on a spinning disc, how much heat it gives off and how fast it evaporates are well understood. The oil data comes from NASA’s lab tests.</dd></div>
+    <div class="todo"><dt>What isn’t</dt><dd>Nobody has tested the disc itself. It has to fold to fit in a rocket, space dust will punch hundreds of tiny holes in it every year, and its seals have to spin for years without leaking.</dd></div>
+    <div class="then"><dt>What’s next</dt><dd>A small disc spreading hot oil in a tank with the air pumped out, to see if the real thing matches the model.</dd></div>
+  </dl>
+</section>
+
+<section class="how" id="how">
+  <h2>For the curious: how it all works</h2>
+  <p>Engineers call a cooler like this a radiator. From here on the page uses the proper names, with the numbers and charts behind the story. The sliders in the <a href="#control-room">control room</a> change them all.</p>
 </section>
 
 <section class="chapter" id="leaks">
   <div class="words">
     <h2>Does it leak?</h2>
-    <p>Droplet radiators, studied since the 1980s, spray hot oil through open space and try to catch it. The oil evaporates, misses the collector, and spills when the satellite turns.</p>
+    <p>The spray coolers in the story are called droplet radiators. They shoot hot oil through open space and try to catch it. The oil evaporates, misses the collector, and spills when the satellite turns.</p>
     <p>Here the oil never leaves a surface. It clings to the disc and slides into a gutter that spins along with it, so it doesn’t splash.</p>
     <p>The classic oil is DC-705, made for vacuum pumps. The better oil is a silicone made for NASA in 1985.</p>
     <p>What’s left is slow evaporation, and a little oil knocked off by dust. That is real, not zero, so the chart magnifies it. The dust part is a rough estimate.</p>
@@ -124,7 +325,7 @@
 <section class="chapter" id="weight">
   <div class="words">
     <h2>When is it lighter than panels?</h2>
-    <p>On a small satellite the hubs, seals and pumps weigh too much. From about <span data-n="wins_from"></span> up, the discs win. The chart shows the lightest design at each size, so bigger satellites carry more pairs. The sliders always use one pair, which gets heavy on the biggest ones. The numbers at the top say when more pairs would be lighter.</p>
+    <p>On a small satellite the hubs, seals and pumps weigh too much. From about <span data-n="wins_from"></span> up, the discs win. The chart shows the lightest design at each size, so bigger satellites carry more pairs. The sliders always use one pair, which gets heavy on the biggest ones. The control room says when more pairs would be lighter.</p>
     <p>The blue lines are panels like the space station’s, and two targets NASA set for panels on a hotter, nuclear-powered ship.</p>
     <p>On paper, the belt and droplet radiators of the 1980s weigh even less. But a droplet radiator loses oil, and it can’t cool while it turns.</p>
     <p class="caveat"><strong>This doesn’t show the discs beat SpaceX.</strong> SpaceX hasn’t said what AI1’s radiator weighs. Its goal of <span data-n="ai1_ratio"></span> for the whole satellite, <span data-n="ai1_weight"></span> in all, points to something light. A panel under <span data-n="break_even"></span>, counting both faces, would beat the discs.</p>
@@ -167,7 +368,7 @@
 <section class="chapter" id="spin">
   <div class="words">
     <h2>How fast should it spin?</h2>
-    <p>Spin is what spreads the oil. Move the sliders at the top and both charts follow.</p>
+    <p>Spin is what spreads the oil. Move the sliders in the control room and both charts follow.</p>
     <p>The oil cools as it slides outward, so the hub glows brighter than the rim. Heat vision shows it best.</p>
     <p class="buttons needs-look"><button type="button" class="button" data-show="look:heat version:twin view:close">Show heat vision</button></p>
   </div>
@@ -187,6 +388,7 @@
     <li><strong>Starting and stopping.</strong> With no spin, nothing holds the oil down. The gutters have to be emptied before the discs stop.</li>
     <li><strong>Getting it to orbit.</strong> Starship’s bay is 8 m wide, so a <span data-n="base_disc"></span> disc has to fold. Two pairs of <span data-n="two_pairs_disc"></span> discs would fit flat. With no folding gear, they would weigh about <span data-n="two_pairs_less"></span> less.</li>
     <li><strong>Dust hits.</strong> A small hole doesn’t drain a film the way it drains a pipe. The splash from each hit is an estimate.</li>
+    <li><strong>Escaped oil.</strong> Even a little could settle on the solar wings or on camera lenses.</li>
     <li><strong>Steering strays with electric charge.</strong> At 600 km the thin plasma around the satellite hides a charge within centimetres. This design uses a catch lip instead.</li>
   </ul>
 </section>
@@ -194,9 +396,11 @@
 <section class="writeup" id="writeup">
   <div>
     <h2>Where the idea comes from</h2>
-    <p>Most of the parts are old ideas, and they deserve the credit.</p>
+    <p>Most of the parts are old ideas, and they deserve the credit. A literature search turned up no earlier design that pairs two oil discs so the satellite can still turn. If you know of some, please <a href="https://github.com/markpais29/space-radiator/issues">tell me</a>.</p>
     <ul>
-      <li><strong>Spinning film radiators</strong> were studied in the 1980s by Prenger and Sullivan, by <a href="https://scispace.com/papers/rotary-radiators-for-reduced-space-powerplant-temperatures-m0noasd79d">Elliott</a>, and by Song and Louis. A <a href="https://ntrs.nasa.gov/citations/19940032314">1994 NASA review</a> judged them too heavy, because a bare liquid film barely glows. Here the film sits on a painted disc, and oil and paint together glow almost as well as a perfect radiator.</li>
+      <li><strong>The closest earlier design</strong> is David Elliott’s rotating disk radiator, <a href="https://www.osti.gov/servlets/purl/10183849">JPL, 1984</a>: a hollow aluminium disc 17 m across, turning 10 times a minute, with silicone oil flowing inside it. Here there are two discs, the oil is on the open outer face, and the gutter spins too. Elliott’s closed disc would lose even less oil, so it deserves another look.</li>
+      <li><strong>Spinning things opposite ways</strong> was proposed for a reactor cooler in 1988, with <a href="https://scispace.com/papers/rotating-solid-radiative-coolant-system-for-space-nuclear-42gkuirgpo">four rings full of liquid lithium</a>, by Apley and Babb.</li>
+      <li><strong>Other spinning film radiators</strong> were studied in the 1980s by Prenger and Sullivan and by Song and Louis. A <a href="https://ntrs.nasa.gov/citations/19940032314">1994 NASA review</a> judged them too heavy, because a bare liquid film barely glows. Here the film sits on a painted disc, and oil and paint together glow almost as well as a perfect radiator.</li>
       <li><strong>Droplet radiators</strong> go back to Mattick and Hertzberg in 1981. <a href="https://ntrs.nasa.gov/citations/19870010920">NASA’s 1987 report</a> is where the loss figures come from. Droplets have been made and caught in orbit, on the shuttle and on <a href="https://scispace.com/papers/study-of-generation-and-collection-of-monodisperse-droplets-26fkckz16m">Mir</a>.</li>
       <li><strong>A spinning rim that catches the liquid and returns it through the spokes</strong> is in <a href="https://scispace.com/papers/heat-exchanger-especially-for-spacecraft-381kgnrhda">Koeppl’s 1992 patent</a>.</li>
       <li><strong>An electric field to hold the film in</strong> was worked out by <a href="https://scispace.com/papers/design-considerations-for-the-rotating-electrostatic-liquid-4jpmiwr1sl">Kim, Bankoff and Miksis</a> in 1993.</li>
@@ -204,13 +408,6 @@
     </ul>
   </div>
   <div>
-    <h2>What’s new here</h2>
-    <ul>
-      <li>Two film discs spinning opposite ways, so the satellite can still turn.</li>
-      <li>Sized for computer chips near <span data-n="oil_temp"></span>, not for the far hotter reactors of the 1980s studies.</li>
-      <li>An open model that anyone can change and check.</li>
-    </ul>
-    <p>A literature search turned up no earlier published work on these three. If you know of some, please <a href="https://github.com/markpais29/space-radiator/issues">tell me</a>.</p>
     <h2>What needs a real test</h2>
     <ul>
       <li>A film on a spinning disc in vacuum. Does it stay whole at the rim, where it is thinnest?</li>

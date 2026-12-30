@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from discrad.fluids import DC705, FLUIDS, MEPH
-from discrad.loss import disc_losses
+from discrad.loss import comparison, disc_losses
 from discrad.mass import (AI1, BELT_KG_PER_M2, BELT_VIEW, FACES, NAMES, PANELS, RANGES,
                           SHADOW_OIL, STATION_RADIATOR, Parts, axle_wall, belt_mass, crossing,
                           disc_system, droplet_mass, monte_carlo, panel_mass, sweep, tables)
@@ -135,7 +135,10 @@ def test_droplet_radiator_pays_for_the_oil_it_loses():
     hardware = 175.0
     assert droplet_mass(175e3, years=0) == pytest.approx(hardware)
     assert droplet_mass(175e3, misses=1e-6) > 5 * hardware
-    assert droplet_mass(175e3, DC705) > 5 * droplet_mass(175e3, MEPH)
+    assert droplet_mass(175e3, DC705) > 4 * droplet_mass(175e3, MEPH)
+    # the chart and the oil-loss table must tell the same story
+    shed = next(d for d in comparison() if d["key"] == "droplet_meph")["kg_total"]
+    assert droplet_mass(175e3) == pytest.approx(hardware + shed, rel=1e-3)
 
 
 def test_axle_keeps_the_disc_clear_of_resonance():

@@ -17,7 +17,7 @@ from .design import POWER, RPM, T_IN, T_OUT, single, twin
 from .disc import GAP_RATIO, HUB_RADIUS, design_disc
 from .fluids import FLUIDS
 from .loss import comparison
-from .mass import SHADOW_OIL, Parts, disc_system, sweep, tables
+from .mass import SHADOW_OIL, Parts, disc_system, monte_carlo, sweep, tables
 from .orbit import shadow_options, simulate
 from .radiation import AI1, COATINGS, panel_temperature
 from .spin import (CMG_MOMENTUM, Satellite, body_inertia, gyro_torque, hub_stress,
@@ -94,6 +94,7 @@ def turn_block():
 def headline():
     (d, r), (d1, r1) = twin(), single()
     whole = disc_system(POWER, rpm=RPM, pairs=1, gap_ratio=GAP_RATIO)
+    likely = np.percentile(monte_carlo(whole, samples=2000), (10, 50, 90)) * POWER / 1e3
     half = np.radians(0.5)
     return {
         "power_kw": POWER / 1e3, "panel_area_m2": AI1[1],
@@ -103,6 +104,7 @@ def headline():
         "film_rim_mm": d.h[-1] * 1e3, "film_kg": 2 * r.film, "oil_kg": 2 * r.oil_mass,
         "transit_s": d.transit_time, "rim_speed_ms": d.rim_speed, "flow_kg_s": 2 * d.mdot,
         "pump_w": whole.pump_power, "system_kg": whole.total,
+        "likely_kg": dict(zip(("low", "middle", "high"), likely)),
         "system_kg_per_kw": whole.per_kw, "bare_kg": whole.bare, "evaporation_kg_yr": 2 * d.evaporation * YEAR,
         "hub_stress_mpa": hub_stress(d, r) / 1e6, "momentum_nms": r.momentum,
         "single_diameter_m": 2 * d1.radius, "single_momentum_nms": r1.momentum,

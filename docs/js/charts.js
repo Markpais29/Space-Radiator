@@ -487,7 +487,7 @@ function drawBeforeAfter(plot, tip, name, designs, total, years) {
   const parts = after.parts.filter((p) => p.kg_yr > 0).sort((a, b) => b.kg_yr - a.kg_yr).slice(0, 2);
   const short = { evaporation: 'Evaporation', meteoroids: 'Dust hits', strays: 'Strays' };
   const rows = [
-    { name: 'Before: droplets', kg: total(before), parts: before.parts, color: COLOR.droplet },
+    { name: 'Before: classic spray', kg: total(before), parts: before.parts, color: COLOR.droplet },
     { name: 'After: our discs', kg: total(after), parts: after.parts, color: COLOR.discs, note: 'real, not zero' },
     ...parts.map((p) => ({ name: short[p.key] ?? p.name, kg: p.kg_yr * years, a_year: p.kg_yr, color: COLOR.discs,
       about: p.key === 'meteoroids' ? 'about ' : '' })),
@@ -557,7 +557,7 @@ export function crossoverChart(figure, model) {
     brief() {
       const wins = those('win');
       if (!wins.length) return 'NASA’s panels stay lighter at every size';
-      return `Lighter than ${wins.length === found.length ? 'NASA’s panels' : names('win')} above about ${from()}`;
+      return `Lighter than ${wins.length === found.length ? 'NASA panels' : names('win')} above about ${from()}`;
     },
     sub() {
       const last = those('win').pop();
@@ -905,4 +905,96 @@ export function turnChart(figure, model) {
         .filter((_, i) => i % 20 === 0),
     }),
   });
+}
+
+// ------------------------------------------------------------------ small pictures for the achievements
+
+const MM = 0.215;                                          // pixels to a millimetre in the oil picture
+const DRUM = { kg: 227, wide: 584 * MM, tall: 876 * MM };  // a 208-litre steel drum of the usual oil
+const CUP = { kg: 0.25, wide: 86 * MM, tall: 78 * MM };    // a cup
+
+const PICTURES = {
+  /** A year of oil lost by the spray cooler, in steel drums. */
+  drums(model) {
+    const lost = model.data.loss.designs.find((d) => d.key === 'droplet_meph').kg_yr / DRUM.kg;
+    const [w, h] = [DRUM.wide, DRUM.tall];
+    const drums = Array.from({ length: Math.ceil(lost) }, (_, i) => {
+      const x = 2 + i * (w + 14);
+      const oil = (h - 10) * Math.min(1, lost - i);
+      const ribs = [1 / 3, 2 / 3].map((v) => 2 + h * v);
+      return s('g', {},
+        s('rect', { x: x + 4, y: h - 3 - oil, width: w - 8, height: oil, rx: 4, fill: COLOR.droplet }),
+        s('rect', { x, y: 2, width: w, height: h, rx: 8, class: 'can' }),
+        ...ribs.map((y) => s('line', { x1: x - 1.5, x2: x + w + 1.5, y1: y, y2: y, class: 'can' })));
+    });
+    return [drums.length * (w + 14) - 10, h + 4, ...drums];
+  },
+
+  /** And by the discs, in a cup, drawn to the same scale. */
+  cup(model) {
+    const level = model.data.loss.designs.find((d) => d.key === 'discs_meph').kg_yr / CUP.kg;
+    const [w, h, x] = [CUP.wide, CUP.tall, 60];
+    const y = DRUM.tall + 2 - h;
+    const oil = (h - 3) * level;
+    return [140, DRUM.tall + 4,
+      s('path', { d: `M${x + w / 2} ${y - 46}v30m-6 -7l6 7l6 -7`, class: 'pointer' }),
+      s('rect', { x: x + 1.5, y: y + h - 1.5 - oil, width: w - 3, height: oil, fill: COLOR.discs }),
+      s('path', { d: `M${x} ${y}v${h}h${w}v${-h}M${x + w} ${y + 4}h6v6h-6`, class: 'can' })];
+  },
+
+  /** One wheel for each space-station gyro. The last one may be only part of a wheel. */
+  wheels(model) {
+    const n = model.data.headline.single_iss_gyros;
+    const wheels = Array.from({ length: Math.ceil(n) }, (_, i) => {
+      const x = 24 + i * 52;
+      const hidden = 100 * (1 - Math.min(1, n - i));
+      const spokes = [0, 60, 120].map((a) => {
+        const [dx, dy] = [19 * Math.cos((a * Math.PI) / 180), 19 * Math.sin((a * Math.PI) / 180)];
+        return `M${x - dx} ${24 - dy}L${x + dx} ${24 + dy}`;
+      });
+      return s('g', { style: `clip-path: inset(0 ${hidden}% 0 0)` },
+        s('circle', { cx: x, cy: 24, r: 20, class: 'wheel' }),
+        s('path', { d: spokes.join(''), class: 'spoke' }),
+        s('circle', { cx: x, cy: 24, r: 5, class: 'hub' }));
+    });
+    return [wheels.length * 52, 48, ...wheels];
+  },
+
+  /** How many times faster the usual oil evaporates, in dots, to the nearest hundred. */
+  dots(model) {
+    const steam = (key) => model.data.loss.designs.find((d) => d.key === key)
+      .parts.find((p) => p.key === 'evaporation').kg_yr;
+    const n = Math.round(steam('discs_dc705') / steam('discs_meph') / 100) * 100;
+    const [across, gap] = [70, 5.8];
+    const d = Array.from({ length: n }, (_, i) => (
+      `M${3 + (i % across) * gap} ${3 + Math.floor(i / across) * gap}h0`)).join('');
+    return [across * gap, Math.ceil(n / across) * gap, s('path', { d, class: 'crumbs' })];
+  },
+  dot: () => [120, 174,
+    s('path', { d: 'M60 104v36m-6 -7l6 7l6 -7', class: 'pointer' }),
+    s('circle', { cx: 60, cy: 162, r: 10, class: 'around' }),
+    s('path', { d: 'M60 162h0', class: 'crumbs' })],
+
+  /** Earth in a cloud of satellites. A picture, not a count. */
+  swarm() {
+    const d = Array.from({ length: 330 }, (_, i) => {
+      const [r, a] = [27 + 30 * Math.sqrt(i / 330), i * 2.39996];
+      return `M${(59 + r * Math.cos(a)).toFixed(1)} ${(59 + r * Math.sin(a)).toFixed(1)}h0`;
+    }).join('');
+    return [118, 118, s('circle', { cx: 59, cy: 59, r: 19, class: 'earth' }), s('path', { d, class: 'swarm' })];
+  },
+
+  /** One tick for each check. */
+  ticks(_model, count) {
+    const [across, wide, tall] = [15, 28, 29];
+    const d = Array.from({ length: count }, (_, i) => (
+      `M${5 + (i % across) * wide} ${13 + Math.floor(i / across) * tall}l6 6l11 -13`)).join('');
+    return [across * wide, Math.ceil(count / across) * tall, s('path', { d, class: 'tickmarks' })];
+  },
+};
+
+/** Fill an empty <svg data-draw="drums"> with one of the pictures above. */
+export function drawPicture(svg, model) {
+  const [w, h, ...shapes] = PICTURES[svg.dataset.draw](model, Number(svg.dataset.count));
+  add(svg, { viewBox: `0 0 ${w} ${h}`, width: w, height: h, style: `--wide: ${w}` }, shapes);
 }

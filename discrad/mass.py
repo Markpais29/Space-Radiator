@@ -27,7 +27,7 @@ from .constants import SIGMA, YEAR
 from .design import RPM, T_IN, T_OUT
 from .disc import GAP_RATIO, design_disc
 from .fluids import MEPH
-from .loss import design_droplet_radiator, disc_losses
+from .loss import SURPRISE_TURNS, design_droplet_radiator, disc_losses
 from .radiation import AI1, PAINT, panel_area, panel_temperature, sink_temperature
 from .structure import Build, build_rotor
 
@@ -247,10 +247,13 @@ DROPLET_KG_PER_KW = 1.0     # [D87] about 1 kW per kg with DC-705 near 325 K
 DROPLET_MISSES = 1e-7       # share of drops that miss. Required by Mattick & Hertzberg 1985
 
 
-def droplet_mass(power, fluid=MEPH, misses=DROPLET_MISSES, years=5.0):
-    """Classic droplet radiator: 1980s hardware estimate, plus the oil it sheds."""
+def droplet_mass(power, fluid=MEPH, misses=DROPLET_MISSES, years=5.0,
+                 surprise_turns=SURPRISE_TURNS[1]):
+    """Classic droplet radiator: 1980s hardware estimate, plus all the oil it sheds (the same
+    best estimates as loss.comparison: evaporation, misses and one surprise turn a year)."""
     r = design_droplet_radiator(fluid, power)
-    return DROPLET_KG_PER_KW * power / 1e3 + years * (r.evaporation + misses * r.mdot * YEAR)
+    lost = r.evaporation + misses * r.mdot * YEAR + surprise_turns * r.sheet_mass
+    return DROPLET_KG_PER_KW * power / 1e3 + years * lost
 
 
 BELT_KG_PER_M2 = 1.28       # [B86] whole system per m2 of "prime area": both faces of the belt,

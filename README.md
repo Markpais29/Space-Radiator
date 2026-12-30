@@ -1,27 +1,44 @@
-# Spinning-disc space radiator
+# Keeping AI cool in space
 
-**How light, and how leak-proof, can a spinning liquid radiator be for an AI data centre in orbit?**
+**A lighter way to cool AI satellites: two spinning discs covered in a thin layer of hot oil.**
 
-An AI satellite turns all of its power into heat, and in space the only way to lose heat is to glow it away. SpaceX's AI1 plans to do that with 160 m² of flat panels. This project models another way: two thin discs spinning in opposite directions, each with a film of oil flowing from hub to rim, glowing in infrared as it goes.
+![Two spinning discs of hot oil on an AI satellite above Earth](docs/img/hero.jpg)
 
-![Two glowing discs on an AI satellite above Earth](docs/img/hero.png)
+**[Open the interactive page](https://markpais29.github.io/Space-Radiator/)** for the story in seven short questions, then fly the satellite yourself.
 
-**[Open the interactive page](https://markpais29.github.io/Space-Radiator/)** to spin it, change the oil, swap in flat panels, and fly it through Earth's shadow. The physics is Python. The page only draws what the model worked out.
+## Why I started this
 
-## The short answer
+SpaceX plans to cool its AI satellites with big panels that shine heat out into space. That got me thinking: what other ways are there to get to the same result, and keep the chips cool? I started brainstorming, and this is what came out of it.
 
-For 175 kW, the same heat as SpaceX's AI1:
+## Why this matters
+
+AI computers run hot. The US has cleared SpaceX to launch [up to a million AI satellites](https://satellitetoday.com/connectivity/2026/11/25/fcc-approves-spacexs-1-million-satellite-orbital-data-center-constellation), and every one of them has to get rid of its heat.
+
+That is harder than it sounds. Space is cold, but it is also empty, so there is no air to carry heat away. It is like the inside of a thermos. The only way out is to shine the heat away as light our eyes can't see. Today that takes big, heavy panels, and every kilogram costs thousands of dollars to launch.
+
+## The idea
+
+Let hot oil do the shining. Two thin discs, each as wide as a school bus is long, spin in opposite directions. Oil carries the heat onto them, spreads out thinner than a credit card, cools as it shines, gets caught at the rim, and is pumped back for more.
+
+In 1984 David Elliott at NASA's Jet Propulsion Laboratory [sketched a cooler](https://www.osti.gov/servlets/purl/10183849) made from one spinning disc with oil flowing across it. The report never mentions its big problem: a spinning disc acts like a spinning top and makes the satellite very hard to turn. This project solves that, picks an oil that lasts, and fits the idea to today's AI satellites.
+
+## What it achieves, on paper
+
+For one AI satellite making 175 kW of heat, about the same as 115 room heaters:
 
 | | Twin discs (this project) | Flat panels |
 |---|---|---|
 | Size | two discs, 10.8 m across, 35 rpm | 160 m², both sides glowing |
-| Mass | **706 kg**, everything counted | 960 kg (NASA's stretch goal), 1,440 kg (NASA's minimum target), 2,496 kg (space station class) |
+| Weight | **706 kg**, everything counted (likely 690 to 810) | 960 kg (NASA's stretch goal), 1,440 kg (NASA's minimum target), 2,496 kg (space station class) |
 | Oil lost in 5 years | **0.8 kg** (range 0.05 to 16) | none |
-| Turning the satellite | no net spin, turns normally | turns normally |
+| Turning the satellite | turns normally | turns normally |
 
-Against the classic liquid radiator, which sprays droplets through open space, the same job loses 387 kg of oil in 5 years with NASA's best oil and 2,550 kg with the usual one.
+- **It can still turn.** One big disc stores as much spin as 7.4 space-station gyros. Told to turn 30°, that satellite gets 7° in, swings sideways and wobbles. With two discs spinning opposite ways, the satellite follows to within 0.2°. A search of papers and patents found nobody who had paired two oil discs before.
+- **It is lighter.** Discs beat NASA's stretch-goal panels above about 12 kW per satellite, and AI satellites are far bigger than that.
+- **It keeps its oil.** The old alternative, spraying droplets through open space and catching them, loses 387 kg of oil in 5 years with NASA's best oil and 2,550 kg with the usual one.
+- **The oil lasts.** The usual oil, DC-705, evaporates at 224 kg a year at this temperature, more than all the oil on board. One made for NASA in 1985 (a phenyl-methyl siloxane) cuts that about 2,000 times.
 
-**What this does not show.** SpaceX has not said what AI1's radiator weighs. Its figure of 75 kW per ton for the whole satellite implies something light, so nothing here claims to beat it. Any panel under about 2.2 kg/m² (counting both faces) would beat these discs. Nobody has built one of these at this temperature either.
+**What this does not show.** SpaceX has not said what its own radiator weighs. Its figure of 75 kW per ton for the whole satellite implies something light, so nothing here claims to beat it. Any panel under about 2.2 kg/m² (counting both faces) would beat these discs. And nobody has built one.
 
 ## How it works
 
@@ -29,33 +46,31 @@ Against the classic liquid radiator, which sprays droplets through open space, t
 2. Spin spreads it into a film, 3.2 mm thick at the hub and 0.6 mm at the rim. It crosses in about 25 seconds, cooling to 320 K as it glows.
 3. A gutter on the rim turns with the disc, so the oil slides in at a crawl instead of hitting a wall at 20 m/s. A lip catches anything stray.
 4. Small pumps in the gutter push the oil back to the hub through hollow spokes.
-5. The second disc spins the other way, so the satellite feels no net spin.
+5. The second disc spins the other way, so the satellite feels no net spin. The twist does not vanish. It passes through the axle between the discs: 92 N·m in a 0.5°/s turn.
 
-## What the model found
+## What else the model found
 
-- **The usual oil fails.** DC-705, the standard choice for liquid radiators, evaporates at 224 kg a year at this temperature. An oil NASA had made in 1985 (a phenyl-methyl siloxane) cuts that about 2,000 times, to 0.1 kg a year.
 - **A gutter that stands still would splash.** The oil would hit it at almost seven times the splash limit. One that spins with the disc stays more than 40 times under it.
-- **One disc is not enough.** A single disc doing the whole job stores as much spin as 7.4 space-station gyros. Told to turn 30°, that satellite gets 7° in, swings sideways and wobbles. The twin follows to within 0.2°.
-- **The twist has not gone away.** It passes through the axle between the discs: 92 N·m in a 0.5°/s turn.
 - **Cold is a problem.** In a long shadow, cutting compute below about 58% makes the oil too thick to pump. Easing to 60% works, but needs 125 kg more oil and tank.
-- **Discs beat panels early.** The lightest disc design passes NASA's stretch-goal panels above about 12 kW per satellite. On paper, a droplet radiator (1.5 kg/kW) and a liquid belt (2.6) are lighter still than the discs (4.0), but the droplet one sheds oil and cannot cool while the satellite turns.
+- **Two other liquid coolers are lighter on paper.** Per kilowatt, a droplet radiator (3.2 kg/kW) and a liquid belt (2.6) are lighter still than the discs (4.0), but the droplet one sheds oil and can only cool in slow turns.
 
 ## Still open
 
-- **The oil's vapour pressure** was measured at 417 to 465 K and is extrapolated down to 320 K here. It needs a test at the real temperature.
+- **Nobody has tested the disc itself.** The next step is a small one spreading hot oil in a vacuum tank.
+- **The oil's vapour pressure** was measured at 417 to 465 K and is extrapolated down to 320 K here.
 - **Years of sunlight, radiation and atomic oxygen** could thicken the oil or make lighter, faster-evaporating bits.
-- **Meteoroids** will pierce the thin disc about 430 times a year. The film should close over the holes, but how much oil each hit throws off is a guess.
+- **Meteoroids** will pierce the discs about 430 times a year. The film should close over the holes, but how much oil each hit throws off is a guess.
 - **Folding a 10.8 m disc** for launch and opening it flat. Two pairs of 7.7 m discs would fit Starship's 8 m bay unfolded, and come out about 6% lighter.
-- **Starting, stopping and balancing** a film of oil in zero gravity.
-- **Seals.** The oil has to cross a spinning joint at each hub.
-- **Catching strays with an electric charge** was in the first sketch. Plasma at 600 km hides a charge within a few centimetres, so a plain lip replaced it.
+- **Seals, starting and stopping.** The oil has to cross a spinning joint at each hub, for years, and settle without gravity.
+- **Escaped oil** could settle on solar wings and lenses.
+- **A closed disc, like Elliott's,** would lose even less oil. It deserves another look.
 
 ## Run it
 
 ```bash
 pip install -e ".[dev]"
-pytest                      # 113 checks, many against NASA measurements
-python -m discrad.export    # rebuild the page's data
+pytest                          # physics checks, plus checks that every quoted number is current
+python -m discrad.export        # rebuild the page's data
 python -m http.server -d docs   # then open http://localhost:8000
 ```
 
@@ -87,17 +102,15 @@ print(best.total, best.pairs, best.rpm)
 
 ## Sources
 
-**AI1 and panels.** [SpaceX AI1 page](https://www.spacex.com/spacexai/starmind) · [NASA MARVL radiator targets, 2026](https://ntrs.nasa.gov/citations/20260002836) and [slides](https://ntrs.nasa.gov/citations/20250007547) · [Space station cooling system overview](https://www.nasa.gov/wp-content/uploads/2021/02/473486main_iss_atcs_overview.pdf) · White, Fleming & Lee, SAE 932151 (1993) · [Space station gyros](https://ntrs.nasa.gov/citations/20100021932)
+**AI1 and panels.** [SpaceX AI1 page](https://www.spacex.com/spacexai/starmind) · [NASA MARVL radiator targets, 2026](https://ntrs.nasa.gov/citations/20260002836) and [slides](https://ntrs.nasa.gov/citations/20250007547) (set for a nuclear Mars ship) · [Space station cooling system overview](https://www.nasa.gov/wp-content/uploads/2021/02/473486main_iss_atcs_overview.pdf) · White, Fleming & Lee, SAE 932151 (1993) · [Space station gyros](https://ntrs.nasa.gov/citations/20100021932)
 
 **Oils.** [Buch & Huntress, NASA CR-175033](https://ntrs.nasa.gov/citations/19860006911) · [Englehart, McConley & Chubb 1996, how well oil glows](https://ntrs.nasa.gov/citations/19970023379) · Dow Corning DC-705 data sheet
 
-**Other liquid radiators.** [White 1987, droplet radiators, NASA TM-89852](https://ntrs.nasa.gov/citations/19870010920) · [Teagan & Fitzgerald 1986, liquid belt, NASA CR-174901](https://ntrs.nasa.gov/citations/19860006789) · [Mattick & Hertzberg 1985](https://scispace.com/papers/liquid-droplet-radiator-technology-issues-3tp002c50i) · [Juhasz & Peterson 1994 review](https://ntrs.nasa.gov/citations/19940032314)
+**Earlier spinning coolers.** [Elliott 1984, rotating disk radiator, JPL](https://www.osti.gov/servlets/purl/10183849) and [1985](https://scispace.com/papers/rotary-radiators-for-reduced-space-powerplant-temperatures-m0noasd79d) · [Apley & Babb 1988, four counter-rotating lithium rings](https://scispace.com/papers/rotating-solid-radiative-coolant-system-for-space-nuclear-42gkuirgpo) · [Webb & Coomes 1988, spinning bubble](https://patents.google.com/patent/US4789517) · [Koeppl 1992, droplet wheel with returning spokes](https://scispace.com/papers/heat-exchanger-especially-for-spacecraft-381kgnrhda) · [Kim, Bankoff & Miksis 1993, film held by an electric field](https://scispace.com/papers/design-considerations-for-the-rotating-electrostatic-liquid-4jpmiwr1sl)
 
-**Earlier spinning radiators.** [Elliott 1985, rotary disc](https://scispace.com/papers/rotary-radiators-for-reduced-space-powerplant-temperatures-m0noasd79d) · [Kim, Bankoff & Miksis 1993, spinning film held by an electric field](https://scispace.com/papers/design-considerations-for-the-rotating-electrostatic-liquid-4jpmiwr1sl) · [Koeppl 1992, droplet wheel with returning spokes](https://scispace.com/papers/heat-exchanger-especially-for-spacecraft-381kgnrhda) · [Webb & Coomes 1988, spinning bubble](https://patents.google.com/patent/US4789517)
+**Other liquid coolers.** [White 1987, droplet radiators, NASA TM-89852](https://ntrs.nasa.gov/citations/19870010920) · [Teagan & Fitzgerald 1986, liquid belt, NASA CR-174901](https://ntrs.nasa.gov/citations/19860006789) · [Mattick & Hertzberg 1985](https://scispace.com/papers/liquid-droplet-radiator-technology-issues-3tp002c50i) · [Juhasz & Peterson 1994 review](https://ntrs.nasa.gov/citations/19940032314)
 
 **Space environment.** Grün et al. 1985, meteoroids · Mundo, Sommerfeld & Tropea 1995, splashing · [Battery life tests in low orbit](https://ntrs.nasa.gov/citations/20070022412)
-
-What looks new here, as far as I could find: two discs spinning opposite ways so the satellite can still turn, sized for a 330 K AI satellite, with an open model anyone can run.
 
 ## Licence
 

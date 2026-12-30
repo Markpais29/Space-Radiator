@@ -1,11 +1,12 @@
-// Page state: sliders, live numbers, charts and the 3D view.
+// The page: a story told one question at a time, a control room with sliders and live numbers,
+// the charts, and what the 3D view shows for each. All wording lives in index.html.
 // No physics here. Python solved a grid of designs (data/model.json) and this looks values up.
 
 import {
-  crossoverChart, fmt, lossChart, massChart, orbitChart, spinChart, temperatureChart, turnChart,
+  crossoverChart, drawPicture, fmt, lossChart, massChart, orbitChart, spinChart, temperatureChart, turnChart,
 } from './charts.js';
 
-const LOOK = 'real';     // how the 3D view opens: 'real' (cut open, with labels) or 'heat'
+const LOOK = 'real';     // how the control room opens: 'real' (cut open, with labels) or 'heat'
 
 const $ = (q, from = document) => from.querySelector(q);
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
@@ -81,8 +82,7 @@ function createModel(data) {
       }
       if (best.pairs > 1 && state.fluid === h.fluid && state.coating === h.coating) {
         const { power_kw: size, series } = data.crossover;       // say what the chart says
-        const near = size.reduce((a, b) => (Math.abs(b - state.power) < Math.abs(a - state.power) ? b : a));
-        best.pairs = series.find((d) => d.key === 'discs').pairs[size.indexOf(near)];
+        best.pairs = series.find((d) => d.key === 'discs').pairs[nearest(size, state.power)];
       }
       return best;
     },
@@ -122,52 +122,69 @@ function rescale(design, factor) {
 // ------------------------------------------------------------------ numbers that go into the text
 
 const WORTH_SAYING = 0.05;     // mention smaller pairs once they save this share of the weight
+const LB_PER_KG = 2.20462;
+const near = (v, step) => digits(Math.round(v / step) * step);
 
+/** Every number the text can use, by the name in data-n. */
 function numbers(model, state) {
-  const { headline: h, alternatives: other } = model.data;
+  const { headline: h, alternatives: other, crossover } = model.data;
   const at = (field) => model.at(field, state);
-  const loss = model.loss({ ...state, fluid: h.fluid });
-  const yearly = (d) => d.parts.reduce((sum, p) => sum + p.kg_yr, 0);
-  const panels = model.panels(state);
   const weight = at('system_kg');
+  const panels = model.panels(state);
+
+  const loss = Object.fromEntries(model.loss({ ...state, fluid: h.fluid }).map((d) => [d.key, d]));
+  const yearly = (d) => d.parts.reduce((sum, p) => sum + p.kg_yr, 0);
+  const { years } = model.data.loss;
+
   const split = model.split(state);
-  const saves = 1 - split.kg / weight;
-  const better = split.pairs > 1 && saves > WORTH_SAYING;
-  const { options } = model.data.orbit;
-  const { ai1, marks } = model.data.crossover;
+  const better = split.pairs > 1 && split.kg < (1 - WORTH_SAYING) * weight;
+  const droplet = crossover.series.find((d) => d.key === 'droplet').kg_per_kw[nearest(crossover.power_kw, state.power)];
   const gyros = at('single_momentum_nms') / (h.single_momentum_nms / h.single_iss_gyros);
+  const { options } = model.data.orbit;
+  const { ai1, marks } = crossover;
+
   return {
-    power: kw(state.power),
+    // the story and the achievements
+    weight: kg(weight),
+    weight_lb: `${near(weight * LB_PER_KG, 10)} lb`,
+    goal_kg: kg(panels.panel_goal),
+    station_kg: kg(panels.panel_iss),
+    kg_saved: `${near(panels.panel_goal - h.likely_kg.middle, 50)} kg`,
+    likely_high: `${near(h.likely_kg.high, 10)} kg`,
+    belt_weight: `${near(crossover.series.find((d) => d.key === 'belt').kg_per_kw[0] * state.power, 10)} kg`,
+    gyros: digits(gyros),
+    panel_weight: `${digits(panels.panel_goal)} to ${kg(panels.panel_iss)}`,
+    droplet_loss: kg(yearly(loss.droplet_meph)),
+    droplet_weight: `${near(droplet * state.power, 10)} kg`,
+    droplet_5yr: `about ${near(years * yearly(loss.droplet_meph), 10)} kg`,
+    discs_5yr: `${digits(years * yearly(loss.discs_meph), 1)} kg`,
+
+    // the control room
     disc: `${digits(2 * at('radius_m'), 1)} m`,
     apart: `${digits(at('gap_m'), 1)} m`,
-    weight: kg(weight),
     per_kw: `${digits(weight / state.power, 1)} kg`,
     split: better ? `lighter as ${split.pairs} smaller pairs` : '',
-    split_long: better ? `Split into ${split.pairs} smaller pairs, it would weigh ${digits(100 * saves)}% less.` : '',
-    vs_station: compare(weight, panels.panel_iss),
-    vs_goal: compare(weight, panels.panel_goal),
-    wins_from: kw(Number(Math.max(...marks.map((m) => m.power_kw)).toPrecision(2))),
-    ai1_weight: kg(ai1.satellite_kg),
-    ai1_ratio: `${digits(1000 / ai1.satellite_kg_per_kw)} kW per ton`,
-    break_even: `${digits(ai1.break_even_kg_per_m2, 1)} kg/m²`,
     oil: kg(at('oil_kg')),
     evaporation: kg(at('evaporation_kg_yr')),
     film: `${digits(at('film_hub_mm'), 1)} to ${digits(at('film_rim_mm'), 1)} mm`,
     pumps: `${digits(at('pump_w') / 1000, 1)} kW`,
     pump_share: `${digits(at('pump_w') / state.power / 10, 1)}%`,
-    droplet_loss: kg(yearly(loss[0])),
     panel_area: `${digits((h.panel_area_m2 * state.power) / h.power_kw)} m²`,
-    panel_weight: `${digits(panels.panel_goal)} to ${digits(panels.panel_iss)} kg`,
     panel_temp: celsius(h.panel_temp_k),
     panel_moving: 'Just pumps',
     single_disc: `${digits(2 * at('single_radius_m'), 1)} m`,
+    asked: `${digits(Math.max(...model.data.turn.asked_deg))}°`,
+    stuck_at: `${digits(h.single_stuck_at_deg)}°`,
+    wobble: `${digits(h.wobble_period_s)} s`,
+
+    // how it works
+    wins_from: kw(Number(Math.max(...marks.map((m) => m.power_kw)).toPrecision(2))),
+    ai1_weight: kg(ai1.satellite_kg),
+    ai1_ratio: `${digits(1000 / ai1.satellite_kg_per_kw)} kW per ton`,
+    break_even: `${digits(ai1.break_even_kg_per_m2, 1)} kg/m²`,
     single_spin: `${digits(Number(at('single_momentum_nms').toPrecision(3)))} N·m·s`,
     single_gyros: digits(gyros, gyros < 10 ? 1 : 0),
     axle_twist: `${digits(h.axle_twist_nm)} N·m`,
-    twin_error: `${digits(h.twin_worst_error_deg, 1)}°`,
-    stuck_at: `${digits(h.single_stuck_at_deg)}°`,
-    asked: `${digits(Math.max(...model.data.turn.asked_deg))}°`,
-    wobble: `${digits(h.wobble_period_s)} s`,
     oil_temp: celsius((h.t_in_k + h.t_out_k) / 2),
     orbit_min: digits(model.data.orbit.period_s / 60),
     shadow_extra: kg(other.long_shadows.extra_kg),
@@ -179,11 +196,7 @@ function numbers(model, state) {
   };
 }
 
-function compare(mine, theirs) {
-  const percent = Math.round(100 * (mine / theirs - 1));
-  if (Math.abs(percent) < 4) return 'about as heavy as';
-  return `${digits(Math.abs(percent))}% ${percent < 0 ? 'lighter' : 'heavier'} than`;
-}
+const nearest = (list, v) => list.reduce((best, d, i) => (Math.abs(d - v) < Math.abs(list[best] - v) ? i : best), 0);
 
 /** The live numbers for each version of the satellite: label, which number, small print. */
 const LIVE = {
@@ -241,10 +254,118 @@ function drawCharts() {
   }
 }
 
+// ---- two ways to look around: the story and the control room. Each keeps its own settings, so
+// moving a slider never changes what the story shows or says.
+
+const stage = $('#stage');
+const steps = $$('.step');
+let mode = 'story';
+let step = 0;
+let turning = false;       // is the turn demo playing?
+let demo = 'single';       // and in the story, with one disc or twin discs?
+
+/** "version:panels view:orbit labels:on" as an object. The words are in data-scene, in index.html. */
+const settings = (text) => Object.fromEntries(text.split(' ').map((pair) => {
+  const [key, value] = pair.split(':');
+  return [key, { on: true, off: false }[value] ?? (Number(value) || value)];
+}));
+const scenes = steps.map((node) => settings(node.dataset.scene));
+
+/** What the 3D view should show right now. */
+function wanted() {
+  if (mode === 'room') {
+    const { version, look, labels: words, view, speed, eclipse } = state;
+    return { version, look, labels: words, waves: false, pulse: false, speed, eclipse, view,
+      focus: view === 'orbit' ? 'wide' : 'hero', seek: null, design: state };
+  }
+  const { turn, ...rest } = scenes[step];
+  return { version: turn && demo, look: 'real', labels: false, waves: false, pulse: false, speed: 60,
+    eclipse: 'throttled', view: 'close', focus: 'hero', seek: null, design: model.usual, ...rest };
+}
+
+/** Put one step of the story on screen. */
+function goTo(next) {
+  const back = next < step;
+  step = Math.min(steps.length - 1, Math.max(0, next));
+  $('.steps').style.setProperty('--way', back ? -1 : 1);
+  steps.forEach((node, i) => { node.classList.toggle('on', i === step); });
+  const last = step === steps.length - 1;
+  $('#next').hidden = last;
+  $('#fly').hidden = !last;
+  $('#leave').hidden = last;
+  $('#apart-link').hidden = !last;
+  $('#next').href = `#${steps[Math.min(step + 1, steps.length - 1)].id}`;
+  $('#back').href = `#${steps[Math.max(step - 1, 0)].id}`;
+  $('#back').classList.toggle('off', step === 0);
+  $('#to-story').href = `#${steps[step].id}`;
+  $('#count').textContent = `${step + 1} of ${steps.length}`;
+  $$('#dots a').forEach((dot, i) => {
+    if (i === step) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+    dot.classList.toggle('seen', i < step);
+  });
+  $('#heat-caption').hidden = scenes[step].look !== 'heat';
+}
+
+function setMode(next) {
+  mode = next;
+  stage.dataset.mode = mode;
+  for (const [link, on] of [['#to-story', mode === 'story'], ['#to-room', mode === 'room']]) {
+    if (on) $(link).setAttribute('aria-current', 'true'); else $(link).removeAttribute('aria-current');
+  }
+}
+
+/** Go to a story step or the control room by its name in the address, like #step-4. */
+function visit(id, { say = false } = {}) {
+  const at = steps.findIndex((node) => node.id === id);
+  if (at < 0 && id !== 'control-room') return false;
+  setTurning(false);
+  setMode(at < 0 ? 'room' : 'story');
+  if (at >= 0) goTo(at);
+  if (say && at >= 0) {
+    $('#announce').textContent = [$('#count'), ...$$('h2, p:not(.source, .choices)', steps[at])]
+      .map((node) => node.textContent).join('. ');
+  }
+  makeRoom();
+  updateScene();
+  if (mode === 'story' && scenes[step].turn) playTurn(scenes[step].turn);
+  return true;
+}
+
+/** The same, from a click or a key: also puts the name in the address, so it can be shared. */
+function travel(id) {
+  const had = document.activeElement;
+  if (!visit(id, { say: true })) return;
+  if (had !== document.body && (!had.offsetParent || getComputedStyle(had).visibility === 'hidden')) {
+    $(mode === 'room' ? '#to-room' : '#next:not([hidden]), #fly:not([hidden])').focus({ preventScroll: true });
+  }
+  try { if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`); } catch { /* not allowed in some frames */ }
+  if (scrollY > 0) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
+$('#dots').append(...steps.map((node, i) => {
+  const dot = document.createElement('a');
+  dot.href = `#${node.id}`;
+  dot.setAttribute('aria-label', `${i + 1}. ${$('h2', node).textContent}`);
+  return dot;
+}));
+document.addEventListener('click', (e) => {
+  const id = e.target.closest('a[href^="#"]')?.hash.slice(1);
+  if (!id || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (id === 'control-room' || steps.some((node) => node.id === id)) { e.preventDefault(); travel(id); }
+});
+addEventListener('popstate', () => visit(location.hash.slice(1) || steps[0].id));
+addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!by || mode !== 'story' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (scrollY > innerHeight / 2 || e.target.closest?.('input, select, svg')) return;      // those use arrows themselves
+  e.preventDefault();
+  if (steps[step + by]) travel(steps[step + by].id);
+});
+
 // ---- the 3D view. The rest of the page works without it.
 
 let scene = null;
-let shown = { version: 'twin', view: 'close', eclipse: 'throttled', look: LOOK };   // how the scene starts
+let shown = {};
 async function startScene() {
   const box = $('#view');
   try {
@@ -260,62 +381,86 @@ async function startScene() {
   }
   for (const node of $$('#heat, .needs-look')) node.hidden = !scene.setLook;
   $('#labels').hidden = !scene.setLabels;
+  shown = { version: 'twin', view: 'close', eclipse: 'throttled', look: LOOK };   // how it starts
   makeRoom();
   updateScene();
+  if (mode === 'story' && scenes[step].turn) playTurn(scenes[step].turn);
   const watch = new ResizeObserver(makeRoom);
-  for (const q of ['#view', '.brief', '.side', '.deck']) watch.observe($(q));
+  for (const q of ['#view', '.steps', '.brief', '.side', '.deck']) watch.observe($(q));
 }
 
-/** Tell the 3D view what the panels cover, so the satellite and its labels keep to the open part. */
+/** Tell the 3D view what the text and panels cover, so the satellite keeps to the open part. */
 function makeRoom() {
   if (!scene?.setInsets) return;
   const view = $('#view').getBoundingClientRect();
-  const [top, brief, side, deck] = ['.top', '.brief', '.side', '.deck'].map((q) => $(q).getBoundingClientRect());
-  const floating = roomy.matches;
-  scene.setInsets({
-    top: (floating ? top : brief).bottom - view.top,
-    right: floating ? view.right - side.left : 0,
-    bottom: floating ? view.bottom - deck.top : 0,
-    left: 0,
-    avoid: floating
-      ? [{ left: brief.left - view.left, top: brief.top - view.top, width: brief.width, height: brief.height }] : [],
-  });
+  const [top, story, brief, side, deck] = ['.top', '.story', '.brief', '.side', '.deck']
+    .map((q) => $(q).getBoundingClientRect());
+  const insets = { top: top.bottom - view.top, right: 0, bottom: 0, left: 0, avoid: [] };
+  if (!roomy.matches) {
+    if (mode === 'room') insets.top = brief.bottom - view.top;
+  } else if (mode === 'story') insets.left = story.right - view.left;
+  else {
+    insets.right = view.right - side.left;
+    insets.bottom = view.bottom - deck.top;
+    insets.avoid = [{ left: brief.left - view.left, top: brief.top - view.top, width: brief.width, height: brief.height }];
+  }
+  scene.setInsets(insets);
 }
 
+const CALLS = { version: 'setVersion', look: 'setLook', labels: 'setLabels', waves: 'setWaves', pulse: 'setPulse',
+  speed: 'setSpeed', eclipse: 'setEclipseMode' };
+
+/** Bring the 3D view in line with `wanted`, one change at a time. */
 function updateScene() {
   if (!scene) return;
-  const design = [state.power, state.rpm, state.fluid, state.coating].join();
-  if (design !== shown.design) {
+  const want = wanted();
+  const { design } = want;
+  want.design = [design.power, design.rpm, design.fluid, design.coating].join();
+  if (want.design !== shown.design) {
     scene.setDesign({
-      radius: model.at('radius_m', state), gap: model.at('gap_m', state), rpm: state.rpm,
-      x: model.data.profile.x, temps: model.temps(state),
-      filmHubMm: model.at('film_hub_mm', state), filmRimMm: model.at('film_rim_mm', state),
-      singleRadius: model.at('single_radius_m', state),
-      panelArea: (model.data.headline.panel_area_m2 * state.power) / model.usual.power,
+      radius: model.at('radius_m', design), gap: model.at('gap_m', design), rpm: design.rpm,
+      x: model.data.profile.x, temps: model.temps(design),
+      filmHubMm: model.at('film_hub_mm', design), filmRimMm: model.at('film_rim_mm', design),
+      singleRadius: model.at('single_radius_m', design),
+      panelArea: (model.data.headline.panel_area_m2 * design.power) / model.usual.power,
     });
   }
-  if (state.look !== shown.look) scene.setLook?.(state.look);
-  if (state.labels !== shown.labels) scene.setLabels?.(state.labels);
-  if (state.version !== shown.version) scene.setVersion(state.version);
-  if (state.view !== shown.view) scene.setView(state.view);
-  if (state.speed !== shown.speed) scene.setSpeed(state.speed);
-  if (state.eclipse !== shown.eclipse) scene.setEclipseMode(state.eclipse);
-  shown = { ...state, design };
+  for (const [key, call] of Object.entries(CALLS)) {
+    if (want[key] !== shown[key] && want[key] !== undefined) scene[call]?.(want[key]);
+  }
+  if (!turning && (want.view !== shown.view || want.focus !== shown.focus)) {
+    if (want.view !== shown.view || !scene.focus) scene.setView(want.view);
+    scene.focus?.(want.focus);
+  }
+  if (want.seek && want.seek !== shown.seek) scene.seek?.(want.seek);      // time of day: 0 is noon, 0.5 midnight
+  shown = { ...shown, ...want };
 }
 
-// ---- turning to the ground station
-
-let turning = false;
-const turnButton = $('#turn');
-const readout = $('#readout');
+// ---- the turn demo
 
 function setTurning(on) {
+  if (scene && on) {
+    if (scene.focus) scene.startTurn({ speed: 20 }); else scene.startTurn();
+  } else if (scene && turning) {
+    scene.stopTurn();
+    shown.view = shown.focus = null;      // the demo moved the camera
+  }
   turning = on;
-  if (scene) { if (on) scene.startTurn(); else scene.stopTurn(); }
-  turnButton.setAttribute('aria-pressed', String(on));
-  turnButton.textContent = on ? 'Stop turning' : 'Turn to ground station';
+  $('#turn').setAttribute('aria-pressed', String(on));
+  $('#turn').textContent = on ? 'Stop turning' : 'Turn to ground station';
 }
 
+/** The story's demo, with one disc or two. */
+function playTurn(version) {
+  demo = version;
+  setTurning(false);
+  updateScene();
+  setTurning(true);
+  for (const button of $$('[data-turn]')) button.setAttribute('aria-pressed', String(button.dataset.turn === version));
+}
+for (const button of $$('[data-turn]')) button.addEventListener('click', () => playTurn(button.dataset.turn));
+
+const readout = $('#readout');
 function tick(t) {
   const dark = t.sunlit < 0.5;
   const text = turning && t.asked_deg !== undefined
@@ -375,18 +520,17 @@ document.addEventListener('change', ({ target }) => {
   if (target.name !== 'eclipse' && turning) setTurning(false);
   set({ [target.name]: target.value });
 });
-turnButton.addEventListener('click', () => setTurning(!turning));
+$('#turn').addEventListener('click', () => { setTurning(!turning); updateScene(); });
 $('#heat').addEventListener('click', () => set({ look: state.look === 'heat' ? 'real' : 'heat' }));
 $('#labels').addEventListener('click', () => set({ labels: !state.labels }));
 
-// Buttons in the text that show something in the 3D view, like data-show="version:single turn"
+// Buttons in the text that show something in the control room, like data-show="version:single turn"
 document.addEventListener('click', ({ target }) => {
-  const steps = target.closest('[data-show]')?.dataset.show.split(' ');
-  if (!steps) return;
-  if (turning) setTurning(false);
-  set(Object.fromEntries(steps.filter((t) => t.includes(':')).map((t) => t.split(':'))));
-  $('#view').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
-  if (steps.includes('turn')) setTimeout(() => setTurning(true), calm.matches ? 0 : 700);
+  const words = target.closest('[data-show]')?.dataset.show.split(' ');
+  if (!words) return;
+  travel('control-room');
+  set(settings(words.filter((w) => w.includes(':')).join(' ')));
+  if (words.includes('turn')) setTimeout(() => setTurning(true), calm.matches ? 0 : 700);
 });
 
 // ---- live numbers
@@ -458,17 +602,18 @@ function drawTiles(n) {
 
 // ---- draw everything that isn't the 3D view
 
-const ASIDE = {
-  real: 'The orange glow is drawn in so you can see it. Real infrared is invisible.',
-  heat: 'Heat vision: the colours show temperature.',
-};
+/** Fill in the numbers. The story and the achievements always speak about the default design. */
+function fill(n, fixed) {
+  for (const node of $$('[data-n]')) {
+    if (Boolean(node.closest('[data-design="default"]')) !== fixed) continue;
+    const text = (n[node.dataset.n] ?? '').replaceAll(' ', '\u00a0');      // keep a number and its unit together
+    if (node.textContent !== text) node.textContent = text;
+  }
+}
 
 function render() {
   const n = numbers(model, state);
-  for (const node of $$('[data-n]')) {
-    const text = n[node.dataset.n] ?? '';
-    if (node.textContent !== text) node.textContent = text;
-  }
+  fill(n, false);
   drawTiles(n);
 
   setSlider('power', fromPower(state.power), kw(state.power));
@@ -479,13 +624,21 @@ function render() {
   for (const input of $$('input[type="radio"]')) input.checked = input.value === state[input.name];
   $('#heat').setAttribute('aria-pressed', String(state.look === 'heat'));
   $('#labels').setAttribute('aria-pressed', String(state.labels));
-  $('#aside').textContent = ASIDE[state.look];
+  for (const node of $$('[data-look]')) node.hidden = node.dataset.look !== state.look;
 
   drawCharts();
   updateScene();
 }
 
 await Promise.race([document.fonts.ready, new Promise((done) => { setTimeout(done, 1500); })]);
+const story = numbers(model, model.usual);
+fill(story, true);
+for (const node of $$('[data-draw]')) drawPicture(node, model);
+for (const chart of $$('.bars')) {
+  const values = $$('b', chart).map((node) => Number(node.textContent.replace(/[^\d.]/g, '')));
+  $$('i', chart).forEach((bar, i) => { bar.style.setProperty('--share', values[i] / Math.max(...values)); });
+}
+if (!visit(location.hash.slice(1))) goTo(0);
 render();
 charts.forEach((c) => watcher.observe(c.figure));
 startScene();
